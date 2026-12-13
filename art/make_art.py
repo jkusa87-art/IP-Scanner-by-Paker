@@ -84,8 +84,8 @@ def main():
     icon.save(ROOT / "IPScanner" / "ipscanner.ico", sizes=sizes)
     icon.save(ROOT / "installer" / "ipscanner.ico", sizes=sizes)
     for i, f in enumerate(fr):
-        welcome(f).save(ROOT / "installer" / f"welcome-{i + 1}.bmp")
-    # klatki animacji musza miec dokladnie 164x314 (NSD_SetImage nie skaluje); statyczny ekran koncowy 246x471 jak w Menedzerze – ostry przy skalowaniu
+        welcome(f, (246, 471)).save(ROOT / "installer" / f"welcome-{i + 1}.bmp")
+    # wszystkie obrazy 246x471; animacja uzywa NSD_SetStretchedImage, wiec rozciaga je do pelnej wysokosci okna przy skalowaniu ekranu
     welcome(fr[3], (246, 471)).save(ROOT / "installer" / "welcome.bmp")
     hd = Image.new("RGB", (300, 114), (255, 255, 255))
     h = icon.resize((108, 108), Image.LANCZOS)
