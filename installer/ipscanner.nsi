@@ -1,10 +1,10 @@
-; Instalator „IP Scanner by Paker” – NSIS 3, kodowanie UTF-8
+﻿; Instalator „IP Scanner by Paker” – NSIS 3, kodowanie UTF-8
 Unicode true
 ManifestDPIAware true
 !define APPNAME "IP Scanner by Paker"
 !define EXE "PakerIPScanner.exe"
 !ifndef VERSION
-  !define VERSION "0.1.0"
+  !define VERSION "0.1.1"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
