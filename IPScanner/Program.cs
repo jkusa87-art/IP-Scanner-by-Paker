@@ -119,11 +119,23 @@ internal sealed class ScannerWindow
     {
         var nets = Scanner.LocalNets();
         var arr = new JsonArray();
+        // jak w klasycznych skanerach: podpowiadamy tylko własną podsieć /24, nawet gdy maska sieci jest szersza (np. /22)
+        string Suggest(LocalNet n)
+        {
+            if (n.Prefix >= 24 || !System.Net.IPAddress.TryParse(n.Ip, out var own)) return $"{Scanner.ToText(n.Network)}/{n.Prefix}";
+            return $"{Scanner.ToText(Scanner.ToUInt(own) & 0xFFFFFF00u)}/24";
+        }
+        var wide = new HashSet<string>();   // dawne podpowiedzi „całej szerokiej sieci” – nie przywracamy ich jako ostatniego zakresu
         foreach (var n in nets)
+        {
+            if (n.Prefix < 24) wide.Add($"{Scanner.ToText(n.Network)}/{n.Prefix}");
             arr.Add(new JsonObject
             {
-                ["name"] = n.Name, ["ip"] = n.Ip, ["cidr"] = $"{Scanner.ToText(n.Network)}/{n.Prefix}", ["gateway"] = n.HasGateway,
+                ["name"] = n.Name, ["ip"] = n.Ip, ["cidr"] = Suggest(n), ["gateway"] = n.HasGateway,
             });
+        }
+        string lastRange = AppSettings.GetString("lastRange", "");
+        if (wide.Contains(lastRange)) lastRange = "";
         var favs = new JsonArray();
         foreach (var f in AppSettings.Favorites()) favs.Add(f);
         var aliases = new JsonObject();
@@ -136,7 +148,7 @@ internal sealed class ScannerWindow
             ["nets"] = arr,
             ["favorites"] = favs,
             ["aliases"] = aliases,
-            ["lastRange"] = AppSettings.GetString("lastRange", ""),
+            ["lastRange"] = lastRange,
             ["lastPorts"] = AppSettings.GetString("lastPorts", "quick"),
             ["vendors"] = Oui.Available,
         });
