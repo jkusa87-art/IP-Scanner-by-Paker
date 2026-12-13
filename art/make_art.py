@@ -54,8 +54,8 @@ def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
     for y in range(H):
         t = y / (H - 1)
         d.line([(0, y), (W, y)], fill=tuple(int(bgtop[i] + (bgbot[i] - bgtop[i]) * t) for i in range(3)))
-    ic = fr.resize((150, 150), Image.LANCZOS)
-    im.paste(ic, ((W - 150) // 2, 22), ic)
+    ic = square(fr, 160)
+    im.paste(ic, ((W - 160) // 2, 20), ic)
     d = ImageDraw.Draw(im)
     def center(text, y, f, fill):
         d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
@@ -83,8 +83,8 @@ def main():
         welcome(f).save(ROOT / "installer" / f"welcome-{i + 1}.bmp")
     welcome(fr[3]).save(ROOT / "installer" / "welcome.bmp")
     hd = Image.new("RGB", (300, 114), (255, 255, 255))
-    h = icon.resize((100, 100), Image.LANCZOS)
-    hd.paste(h, (300 - 100 - 8, 7), h)
+    h = icon.resize((108, 108), Image.LANCZOS)
+    hd.paste(h, (300 - 108 - 6, 3), h)
     hd.save(ROOT / "installer" / "header.bmp")
     # animacja na stronę: tam i z powrotem
     seq = [square(f, 256) for f in fr]
