@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PakerIPScanner</RootNamespace>
     <AssemblyName>PakerIPScanner</AssemblyName>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <Product>IP Scanner by Paker</Product>
     <Company>Paker</Company>
     <Description>IP Scanner by Paker – darmowy skaner sieci lokalnej bez reklam</Description>

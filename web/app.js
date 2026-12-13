@@ -14,6 +14,8 @@ const TEXT = {
     scanningEmpty: "Szukam urządzeń…", nothing: "Nie znaleziono żadnych urządzeń.", nothingHint: "Sprawdź zakres adresów. Zapora sieciowa lub sieć gości mogą blokować skanowanie.",
     stDiscover: "Szukam urządzeń", stDetails: "Sprawdzam nazwy i porty", stPorts: "Skanuję porty",
     found: n => `Znaleziono: ${n}`, newN: n => `nowe: ${n}`, took: s => `skan: ${s} s`, cancelled: "Skanowanie przerwane",
+    active: n => `aktywne: ${n}`, silent: n => `bez odpowiedzi na ping: ${n}`,
+    changes: (a, g) => `Od ostatniego skanu: ${a.length ? `doszło ${a.length} (${listIps(a)})` : ""}${a.length && g.length ? ", " : ""}${g.length ? `zniknęło ${g.length} (${listIps(g)})` : ""}.`,
     total: n => `Urządzeń: ${n}`, shown: (a, b) => `Widocznych: ${a} z ${b}`,
     vendorsMissing: "Brak listy producentów – kolumna „Producent” będzie pusta.",
     newBanner: n => `Nowe urządzenia w sieci: ${n}. Nie było ich przy poprzednim skanowaniu.`, approve: "Znam je – zatwierdź",
@@ -43,6 +45,8 @@ const TEXT = {
     scanningEmpty: "Looking for devices…", nothing: "No devices found.", nothingHint: "Check the address range. A firewall or a guest network may block scanning.",
     stDiscover: "Looking for devices", stDetails: "Checking names and ports", stPorts: "Scanning ports",
     found: n => `Found: ${n}`, newN: n => `new: ${n}`, took: s => `scan: ${s} s`, cancelled: "Scan stopped",
+    active: n => `active: ${n}`, silent: n => `not answering ping: ${n}`,
+    changes: (a, g) => `Since the last scan: ${a.length ? `${a.length} appeared (${listIps(a)})` : ""}${a.length && g.length ? ", " : ""}${g.length ? `${g.length} gone (${listIps(g)})` : ""}.`,
     total: n => `Devices: ${n}`, shown: (a, b) => `Showing ${a} of ${b}`,
     vendorsMissing: "No vendor list – the “Vendor” column will be empty.",
     newBanner: n => `New devices on the network: ${n}. They were not there at the previous scan.`, approve: "I know them – approve",
@@ -162,9 +166,23 @@ function renderScanButton() {
   b.disabled = stopping;
 }
 
+let prevScan = [];
+const listIps = a => a.slice(0, 3).map(h => h.ip).join(", ") + (a.length > 3 ? ", …" : "");
+
+// porównanie z poprzednim pełnym skanem tej sieci: urządzenie rozpoznajemy po MAC (a bez MAC – po IP)
+function diffScan() {
+  const key = h => (h.mac && h.mac.length === 17) ? h.mac : "ip:" + h.ip;
+  const before = new Map(prevScan.map(h => [key(h), h]));
+  const now = new Map([...hosts.values()].map(h => [key(h), h]));
+  return {
+    appeared: [...now].filter(([k]) => !before.has(k)).map(([, h]) => h),
+    gone: [...before].filter(([k]) => !now.has(k)).map(([, h]) => h),
+  };
+}
+
 host.on("scanStart", m => {
   scanning = true; stopping = false; hasScanned = true; lastScanMs = null; newInScan = 0;
-  scope = m.scope || "";
+  scope = m.scope || ""; prevScan = Array.isArray(m.prev) ? m.prev : [];
   hosts.clear(); selected = null; pendingBanner = null;
   $("banner").hidden = true;
   $("progress").hidden = false; $("bar").style.width = "0";
@@ -199,8 +217,11 @@ host.on("scanEnd", m => {
   scope = m.scope || scope;
   for (const h of hosts.values()) h.pending = false;
   if (!m.cancelled && !m.error) {
+    const d = (!m.baseline && prevScan.length) ? diffScan() : { appeared: [], gone: [] };
+    const ch = (d.appeared.length || d.gone.length) ? T.changes(d.appeared, d.gone) : "";
     if (m.baseline) showBanner("info", T.baseline);
-    else if (newInScan > 0) showBanner("new", T.newBanner(newInScan), true);
+    else if (newInScan > 0) showBanner("new", T.newBanner(newInScan) + (ch ? " " + ch : ""), true);
+    else if (ch) showBanner("info", ch);
   }
   renderScanButton(); renderAll();
 });
@@ -300,6 +321,37 @@ function pingCell(h) {
   return `<span class="dot ${cls}"></span>${h.ms} ms`;
 }
 
+// zgadywanie rodzaju urządzenia z producenta, portów i nazwy (to tylko podpowiedź)
+const TYPES = {
+  router: ["🌐", "Router / punkt dostępu", "Router / access point"],
+  camera: ["📷", "Kamera", "Camera"],
+  printer: ["🖨️", "Drukarka", "Printer"],
+  nas: ["🗄️", "Serwer / NAS", "Server / NAS"],
+  pc: ["🖥️", "Komputer", "Computer"],
+  tv: ["📺", "Telewizor / multimedia", "TV / media"],
+  iot: ["💡", "Urządzenie smart / IoT", "Smart device / IoT"],
+  phone: ["📱", "Telefon / tablet (adres losowy)", "Phone / tablet (random address)"],
+  unknown: ["❔", "Nieznany rodzaj", "Unknown type"],
+};
+function guessType(h) {
+  const ports = new Set((h.ports || []).map(p => p.p));
+  const text = `${h.vendor || ""} ${h.name || ""} ${h.alias || ""}`.toLowerCase();
+  const has = (...xs) => xs.some(x => ports.has(x));
+  if (has(554) || /hikvision|dahua|camera|kamera|reolink|ezviz|axis comm/.test(text)) return "camera";
+  if (has(9100, 515, 631) || /printer|drukark|canon|epson|brother|xerox|lexmark|kyocera|ricoh/.test(text)) return "printer";
+  if (/synology|qnap|nas\b|western digital|asustor/.test(text) || (has(5000, 5001) && has(139, 445))) return "nas";
+  if (/tp-link|mercusys|netgear|d-link|ubiquiti|mikrotik|zyxel|tenda|router|huawei tech|routerboard|keenetic|linksys|cisco/.test(text) || (/\.(1|254)$/.test(h.ip) && has(53, 80, 443))) return "router";
+  if (/espressif|tuya|shelly|sonoff|home-?assistant|lcfc|xiaomi mi|yeelight|philips lighting/.test(text) || has(1883, 8123)) return "iot";
+  if (/roku|vizio|samsung|lg elec|lg innotek|sony|\btv\b|chromecast|android tv/.test(text) && !has(445, 3389) || has(8001, 8002, 8008, 8009)) return "tv";
+  if (has(3389, 445, 135) || /microsoft|intel|dell|lenovo|desktop|laptop|asus|msi|gigabyte|hewlett|hp inc/.test(text)) return "pc";
+  if (/prywatn|losow|random|private/i.test(text) || /apple/.test(text)) return "phone";
+  return "unknown";
+}
+function typeIcon(h) {
+  const t = TYPES[guessType(h)];
+  return `<span class="dt" title="${esc(lang === "pl" ? t[1] : t[2])}">${t[0]}</span>`;
+}
+
 function nameCell(h) {
   const badge = h.isNew ? `<span class="badge">${esc(T.isNew)}</span>` : "";
   if (h.alias) return `<span class="alias">${esc(h.alias)}</span>${h.name ? ` <span class="muted">(${esc(h.name)})</span>` : ""}${badge}`;
@@ -315,7 +367,7 @@ function renderRows() {
   const list = visibleHosts();
   const tb = $("rows");
   tb.innerHTML = list.map(h => `<tr data-ip="${esc(h.ip)}" class="${h.ip === selected ? "sel" : ""}${h.pending ? " pending" : ""}">
-    <td class="ip">${esc(h.ip)}</td>
+    <td class="ip">${typeIcon(h)}${esc(h.ip)}</td>
     <td>${nameCell(h)}</td>
     <td class="mac">${esc(h.mac)}</td>
     <td>${esc(h.vendor)}</td>
@@ -339,6 +391,11 @@ function renderEmpty(shown) {
 function renderStatus(shown) {
   const parts = [];
   if (hosts.size) parts.push(shown === hosts.size ? T.total(hosts.size) : T.shown(shown, hosts.size));
+  if (hosts.size && !scanning) {
+    const quiet = [...hosts.values()].filter(h => h.ms < 0).length;
+    parts.push(T.active(hosts.size - quiet));
+    if (quiet) parts.push(T.silent(quiet));
+  }
   if (newInScan > 0) parts.push(T.newN(newInScan));
   if (lastScanMs != null && !lastCancelled) parts.push(T.took((lastScanMs / 1000).toFixed(1).replace(".", lang === "pl" ? "," : ".")));
   if (lastCancelled) parts.push(T.cancelled);

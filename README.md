@@ -12,6 +12,8 @@ Skanuje tylko to, co sam wskażesz. **Używaj wyłącznie we własnych sieciach 
 - **Akcje jednym kliknięciem** – przeglądarka, pulpit zdalny (RDP), udziały sieciowe, ping, SSH, Wake-on-LAN, własne nazwy urządzeń, kopiowanie IP i MAC.
 - **Zakresy** – `192.168.1.0/24`, `192.168.1.10-50`, `192.168.1.10-192.168.1.80`, pojedyncze adresy, kilka pozycji po przecinku. Ulubione zakresy zapisują się gwiazdką.
 - **Eksport do CSV** (Excel; polskie znaki, separator `;`) z zabezpieczeniem przed formułami w nazwach z sieci.
+- **Zmiany od ostatniego skanu** – które urządzenia doszły, a które zniknęły; w pasku stanu liczba aktywnych i niemych (bez odpowiedzi na ping).
+- **Ikony rodzaju urządzenia** – router, kamera, drukarka, NAS, komputer, telewizor, IoT, telefon (zgadywane z producenta i portów).
 - Jasny i ciemny motyw, polski i angielski interfejs, automatyczne aktualizacje z GitHub Releases.
 
 ## Budowanie
