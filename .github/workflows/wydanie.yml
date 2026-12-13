@@ -1,0 +1,76 @@
+# Buduje i publikuje wydanie IP Scanner by Paker po wypchnięciu tagu, np.:
+#   git tag v0.1.0
+#   git push origin v0.1.0
+# Programy użytkowników (i Menedżer aplikacji Paker) same zauważą nową wersję.
+name: Wydanie
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Numer wersji z tagu
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Lista producentów kart sieciowych (IEEE)
+        run: node scripts/fetch-oui.mjs
+
+      - name: Budowanie programu
+        run: dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true -p:Version=${{ env.VERSION }} -p:UpdateRepo=${{ github.repository }}
+
+      - name: Instalator (NSIS)
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\ipscanner.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Wersja przenośna (ZIP)
+        run: |
+          New-Item -ItemType Directory -Force dist\IPScanner | Out-Null
+          Copy-Item -Recurse publish\* dist\IPScanner\
+          Get-ChildItem dist\IPScanner -Filter *.pdb -Recurse | Remove-Item
+          Copy-Item README.md, LICENSE.txt dist\IPScanner\
+          Compress-Archive -Path dist\IPScanner -DestinationPath IPScanner-${{ env.VERSION }}-przenosny.zip
+
+      # Stałe nazwy plików – działają z nimi linki „pobierz najnowszą” oraz Menedżer aplikacji Paker
+      - name: Opis wydania i stałe nazwy plików
+        shell: bash
+        run: |
+          cp "installer/PakerIPScanner-Setup-${VERSION}.exe" IPScanner-Windows.exe
+          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          {
+            echo "## Szybkie pobieranie / Quick download"
+            echo
+            echo "| Platforma / Platform | Pobierz / Download |"
+            echo "|---|---|"
+            echo "| 💻 **Windows** 10/11 | [IPScanner-Windows.exe]($B/IPScanner-Windows.exe) |"
+            echo
+            echo "Wersja przenośna (ZIP) jest niżej w sekcji Assets."
+            echo
+          } > release-body.md
+
+      - name: Publikacja wydania
+        uses: softprops/action-gh-release@v2
+        with:
+          name: IP Scanner by Paker ${{ env.VERSION }}
+          body_path: release-body.md
+          generate_release_notes: true
+          files: |
+            IPScanner-Windows.exe
+            installer/PakerIPScanner-Setup-${{ env.VERSION }}.exe
+            IPScanner-${{ env.VERSION }}-przenosny.zip
