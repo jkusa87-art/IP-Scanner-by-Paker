@@ -48,7 +48,7 @@ def square(im, size):
     c.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
     return c.resize((size, size), Image.LANCZOS)
 
-def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
+def welcome(fr, size=(164, 314), bgtop=(52, 134, 242), bgbot=(14, 74, 178)):
     """Ekran powitalny 164x314 (układ jak w innych programach Pakera), rysowany 3x i zmniejszany do 164x314 (dokładnie ten rozmiar, NSIS nie skaluje obrazu) –
     przy skalowaniu ekranu Windows obraz jest wtedy ostry, a nie rozmyty."""
     K = 3
@@ -58,8 +58,8 @@ def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
     for y in range(H):
         t = y / (H - 1)
         d.line([(0, y), (W, y)], fill=tuple(int(bgtop[i] + (bgbot[i] - bgtop[i]) * t) for i in range(3)))
-    ic = square(fr, 96 * K)
-    im.paste(ic, ((W - 96 * K) // 2, 45 * K), ic)
+    ic = square(fr, 114 * K)
+    im.paste(ic, ((W - 114 * K) // 2, 40 * K), ic)
     d = ImageDraw.Draw(im)
     def center(text, y, f, fill):
         d.text(((W - d.textlength(text, font=f)) / 2, y * K), text, font=f, fill=fill)
@@ -68,7 +68,7 @@ def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
     d.line([(62 * K, 235 * K), (102 * K, 235 * K)], fill=(255, 255, 255), width=K)
     center("znajdzie", 249, font(12 * K), (235, 244, 255))
     center("wszystko w sieci", 266, font(12 * K), (235, 244, 255))
-    return im.resize((164, 314), Image.LANCZOS)
+    return im.resize(size, Image.LANCZOS)
 
 def main():
     global BOX
@@ -85,7 +85,8 @@ def main():
     icon.save(ROOT / "installer" / "ipscanner.ico", sizes=sizes)
     for i, f in enumerate(fr):
         welcome(f).save(ROOT / "installer" / f"welcome-{i + 1}.bmp")
-    welcome(fr[3]).save(ROOT / "installer" / "welcome.bmp")
+    # klatki animacji musza miec dokladnie 164x314 (NSD_SetImage nie skaluje); statyczny ekran koncowy 246x471 jak w Menedzerze – ostry przy skalowaniu
+    welcome(fr[3], (246, 471)).save(ROOT / "installer" / "welcome.bmp")
     hd = Image.new("RGB", (300, 114), (255, 255, 255))
     h = icon.resize((108, 108), Image.LANCZOS)
     hd.paste(h, (300 - 108 - 6, 3), h)
