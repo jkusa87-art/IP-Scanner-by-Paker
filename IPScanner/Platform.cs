@@ -181,6 +181,22 @@ internal static class Devices
         AppSettings.StoreFile(KnownFile, all);
     }
 
+    private const string ScanFile = "lastscan.json";
+
+    /// <summary>Ostatni zakończony skan danej sieci: lista {ip, mac, name} do porównania ze skanem następnym.</summary>
+    public static JsonArray LastScan(string scope)
+        => (AppSettings.LoadFile(ScanFile)[scope] as JsonArray)?.DeepClone() as JsonArray ?? new JsonArray();
+
+    public static void SaveScan(string scope, IEnumerable<HostInfo> hosts)
+    {
+        var all = AppSettings.LoadFile(ScanFile);
+        var arr = new JsonArray();
+        foreach (var h in hosts.OrderBy(x => x.Ip, StringComparer.Ordinal).Take(2000))
+            arr.Add(new JsonObject { ["ip"] = h.Ip, ["mac"] = h.Mac, ["name"] = h.Name });
+        all[scope] = arr;
+        AppSettings.StoreFile(ScanFile, all);
+    }
+
     public static string? Alias(string key) => (string?)AppSettings.LoadFile(AliasFile)[key];
 
     public static Dictionary<string, string> Aliases()

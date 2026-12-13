@@ -184,7 +184,8 @@ internal sealed class ScannerWindow
         var known = Devices.Known(_scope);
         var aliases = Devices.Aliases();
 
-        Send(new JsonObject { ["event"] = "scanStart", ["total"] = targets.Count, ["scope"] = _scope, ["baseline"] = baseline });
+        Send(new JsonObject { ["event"] = "scanStart", ["total"] = targets.Count, ["scope"] = _scope, ["baseline"] = baseline,
+            ["prev"] = Devices.LastScan(_scope) });
 
         _ = Task.Run(async () =>
         {
@@ -230,6 +231,8 @@ internal sealed class ScannerWindow
                 var withMac = seen.Values.Where(h => h.Mac.Length == 17).Select(h => h.Mac).ToList();
                 if (baseline) Devices.Approve(_scope, withMac);
                 else newCount = withMac.Count(mac => !known.Contains(mac));
+                // pełny skan (nie przerwany) staje się punktem odniesienia dla porównania przy następnym skanie
+                try { Devices.SaveScan(_scope, seen.Values); } catch { }
             }
             Post(new JsonObject
             {

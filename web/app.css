@@ -91,8 +91,8 @@ button.primary svg { fill: currentColor; stroke: none; width: 16px; height: 16px
 /* ── tabela ── */
 #tablewrap { flex: 1; overflow: auto; background: var(--surface); position: relative; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-th:nth-child(1) { width: 15%; } th:nth-child(2) { width: 15%; } th:nth-child(3) { width: 17%; }
-th:nth-child(4) { width: 20%; } th:nth-child(5) { width: 23%; } th:nth-child(6) { width: 10%; }
+th:nth-child(1) { width: 17%; } th:nth-child(2) { width: 14%; } th:nth-child(3) { width: 17%; }
+th:nth-child(4) { width: 20%; } th:nth-child(5) { width: 22%; } th:nth-child(6) { width: 10%; }
 tbody td { overflow: hidden; text-overflow: ellipsis; }
 tbody td:nth-child(5) { overflow: visible; white-space: normal; }
 @media (max-width: 1000px) { th:nth-child(4), td:nth-child(4) { display: none; } th:nth-child(5) { width: 30%; } }
@@ -105,6 +105,7 @@ tbody tr:hover { background: var(--hover); }
 tbody tr.sel { background: var(--active); }
 tbody tr.pending td { opacity: .75; }
 .ip, .mac, .ms { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dt { display: inline-block; width: 22px; font-size: 15px; vertical-align: middle; cursor: help; }
 .mac { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); vertical-align: middle; margin-right: 8px; }
 .dot.good { background: var(--good); } .dot.mid { background: var(--mid); } .dot.slow { background: var(--slow); } .dot.none { background: transparent; border: 2px solid var(--muted); }
