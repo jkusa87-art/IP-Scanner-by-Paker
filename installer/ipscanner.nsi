@@ -53,7 +53,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !insertmacro MUI_PAGE_WELCOME
 Page custom LangPageShow LangPageLeave
 
-; ───── animowany ekran powitalny (6 klatek, kolejność tam i z powrotem) ─────
+; ───── animowany ekran powitalny (4 klatki, kolejność tam i z powrotem) ─────
 Var AnimIdx
 Var AnimImg
 Function WelcomeAnimShow
@@ -62,8 +62,6 @@ Function WelcomeAnimShow
   File "/oname=$PLUGINSDIR\wa2.bmp" "welcome-2.bmp"
   File "/oname=$PLUGINSDIR\wa3.bmp" "welcome-3.bmp"
   File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
-  File "/oname=$PLUGINSDIR\wa5.bmp" "welcome-5.bmp"
-  File "/oname=$PLUGINSDIR\wa6.bmp" "welcome-6.bmp"
   StrCpy $AnimIdx 0
   StrCpy $AnimImg ""
   ${NSD_CreateTimer} WelcomeAnimTick 200
@@ -71,11 +69,11 @@ FunctionEnd
 Function WelcomeAnimTick
   Push $0
   IntOp $AnimIdx $AnimIdx + 1
-  ${If} $AnimIdx >= 10
+  ${If} $AnimIdx >= 6
     StrCpy $AnimIdx 0
   ${EndIf}
-  ${If} $AnimIdx > 5
-    IntOp $0 11 - $AnimIdx
+  ${If} $AnimIdx > 3
+    IntOp $0 7 - $AnimIdx
   ${Else}
     IntOp $0 $AnimIdx + 1
   ${EndIf}
