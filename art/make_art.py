@@ -48,10 +48,10 @@ def square(im, size):
     c.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
     return c.resize((size, size), Image.LANCZOS)
 
-def welcome(fr, size=(164, 314), bgtop=(52, 134, 242), bgbot=(14, 74, 178)):
-    """Ekran powitalny 164x314 (układ jak w innych programach Pakera), rysowany 3x i zmniejszany do 164x314 (dokładnie ten rozmiar, NSIS nie skaluje obrazu) –
-    przy skalowaniu ekranu Windows obraz jest wtedy ostry, a nie rozmyty."""
-    K = 3
+def welcome(fr, size=(328, 628), bgtop=(52, 134, 242), bgbot=(14, 74, 178)):
+    """Ekran powitalny 328x628 (2x względem układu 164x314 jak w innych programach Pakera), rysowany 4x i zmniejszany.
+    Instalator skaluje obraz do rozmiaru panelu (NSD_SetStretchedImage), więc przy każdym skalowaniu ekranu Windows jest ostry."""
+    K = 4
     W, H = 164 * K, 314 * K
     im = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(im)
@@ -85,8 +85,8 @@ def main():
     icon.save(ROOT / "installer" / "ipscanner.ico", sizes=sizes)
     for i, f in enumerate(fr):
         welcome(f).save(ROOT / "installer" / f"welcome-{i + 1}.bmp")
-    # klatki animacji musza miec dokladnie 164x314 (NSD_SetImage nie skaluje); statyczny ekran koncowy 246x471 jak w Menedzerze – ostry przy skalowaniu
-    welcome(fr[3], (246, 471)).save(ROOT / "installer" / "welcome.bmp")
+    # klatki animacji i ekran koncowy maja 328x628 i sa skalowane do panelu instalatora (NSD_SetStretchedImage)
+    welcome(fr[3]).save(ROOT / "installer" / "welcome.bmp")
     hd = Image.new("RGB", (300, 114), (255, 255, 255))
     h = icon.resize((108, 108), Image.LANCZOS)
     hd.paste(h, (300 - 108 - 6, 3), h)
