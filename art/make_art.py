@@ -49,7 +49,7 @@ def square(im, size):
     return c.resize((size, size), Image.LANCZOS)
 
 def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
-    """Ekran powitalny 164x314 (układ jak w innych programach Pakera), rysowany 3x i zmniejszany do 246x471 –
+    """Ekran powitalny 164x314 (układ jak w innych programach Pakera), rysowany 3x i zmniejszany do 164x314 (dokładnie ten rozmiar, NSIS nie skaluje obrazu) –
     przy skalowaniu ekranu Windows obraz jest wtedy ostry, a nie rozmyty."""
     K = 3
     W, H = 164 * K, 314 * K
@@ -68,7 +68,7 @@ def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
     d.line([(62 * K, 235 * K), (102 * K, 235 * K)], fill=(255, 255, 255), width=K)
     center("znajdzie", 249, font(12 * K), (235, 244, 255))
     center("wszystko w sieci", 266, font(12 * K), (235, 244, 255))
-    return im.resize((246, 471), Image.LANCZOS)
+    return im.resize((164, 314), Image.LANCZOS)
 
 def main():
     global BOX
