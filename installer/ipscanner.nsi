@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "IP Scanner by Paker"
 !define EXE "PakerIPScanner.exe"
 !ifndef VERSION
-  !define VERSION "0.2.3"
+  !define VERSION "0.2.4"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
@@ -80,7 +80,7 @@ Function WelcomeAnimTick
   ${If} $AnimImg != ""
     ${NSD_FreeImage} $AnimImg
   ${EndIf}
-  ${NSD_SetImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
+  ${NSD_SetStretchedImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
   Pop $0
 FunctionEnd
 Function WelcomeAnimLeave
