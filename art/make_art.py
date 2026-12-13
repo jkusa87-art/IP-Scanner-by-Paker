@@ -27,8 +27,9 @@ def frames():
     return out
 
 def font(size, bold=False):
-    for p in (["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"] if bold
-              else ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"]):
+    base = "/usr/share/fonts/opentype/inter/Inter-%s.otf" % ("Bold" if bold else "Regular")
+    for p in (base, "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if bold else ""),
+              "/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf" % ("Bold" if bold else "Regular")):
         if pathlib.Path(p).exists():
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()
@@ -48,23 +49,26 @@ def square(im, size):
     return c.resize((size, size), Image.LANCZOS)
 
 def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
-    W, H = 164, 314
+    """Ekran powitalny 164x314 (układ jak w innych programach Pakera), rysowany 3x i zmniejszany do 246x471 –
+    przy skalowaniu ekranu Windows obraz jest wtedy ostry, a nie rozmyty."""
+    K = 3
+    W, H = 164 * K, 314 * K
     im = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(im)
     for y in range(H):
         t = y / (H - 1)
         d.line([(0, y), (W, y)], fill=tuple(int(bgtop[i] + (bgbot[i] - bgtop[i]) * t) for i in range(3)))
-    ic = square(fr, 160)
-    im.paste(ic, ((W - 160) // 2, 20), ic)
+    ic = square(fr, 96 * K)
+    im.paste(ic, ((W - 96 * K) // 2, 45 * K), ic)
     d = ImageDraw.Draw(im)
     def center(text, y, f, fill):
-        d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
-    center("IP Scanner", 184, font(17, True), (255, 255, 255))
-    center("by Paker", 208, font(12), (225, 238, 255))
-    d.line([(62, 238), (102, 238)], fill=(255, 255, 255), width=1)
-    center("znajdzie", 252, font(12), (235, 244, 255))
-    center("wszystko w sieci", 270, font(12), (235, 244, 255))
-    return im
+        d.text(((W - d.textlength(text, font=f)) / 2, y * K), text, font=f, fill=fill)
+    center("IP Scanner", 182, font(17 * K, True), (255, 255, 255))
+    center("by Paker", 207, font(12 * K), (225, 238, 255))
+    d.line([(62 * K, 235 * K), (102 * K, 235 * K)], fill=(255, 255, 255), width=K)
+    center("znajdzie", 249, font(12 * K), (235, 244, 255))
+    center("wszystko w sieci", 266, font(12 * K), (235, 244, 255))
+    return im.resize((246, 471), Image.LANCZOS)
 
 def main():
     global BOX
