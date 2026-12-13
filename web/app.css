@@ -90,11 +90,16 @@ button.primary svg { fill: currentColor; stroke: none; width: 16px; height: 16px
 
 /* ── tabela ── */
 #tablewrap { flex: 1; overflow: auto; background: var(--surface); position: relative; }
-table { width: 100%; border-collapse: collapse; }
-thead th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; z-index: 2; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th:nth-child(1) { width: 15%; } th:nth-child(2) { width: 15%; } th:nth-child(3) { width: 17%; }
+th:nth-child(4) { width: 20%; } th:nth-child(5) { width: 23%; } th:nth-child(6) { width: 10%; }
+tbody td { overflow: hidden; text-overflow: ellipsis; }
+tbody td:nth-child(5) { overflow: visible; white-space: normal; }
+@media (max-width: 1000px) { th:nth-child(4), td:nth-child(4) { display: none; } th:nth-child(5) { width: 30%; } }
+thead th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--border); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; z-index: 2; }
 thead th:hover { color: var(--text); }
 thead th .arrow { margin-left: 4px; }
-tbody td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 tbody tr { cursor: default; }
 tbody tr:hover { background: var(--hover); }
 tbody tr.sel { background: var(--active); }
