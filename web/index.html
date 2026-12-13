@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>IP Scanner by Paker</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-ports" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 12v2M11 12v2M15 12v2M19 12v2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+
+<header id="topbar">
+  <img class="logo" src="img/logo.svg" alt="" width="30" height="30">
+  <div class="rangebox">
+    <input id="range" list="rangeList" spellcheck="false" autocomplete="off" aria-label="Zakres adresów">
+    <datalist id="rangeList"></datalist>
+    <button id="fav" class="icon" type="button"><svg><use href="#i-star"/></svg></button>
+  </div>
+  <select id="ports" aria-label="Porty">
+    <option value="quick" data-i="portsQuick"></option>
+    <option value="none" data-i="portsNone"></option>
+    <option value="top" data-i="portsTop"></option>
+    <option value="custom" data-i="portsCustom"></option>
+  </select>
+  <input id="customPorts" hidden placeholder="22,80,8000-8100" spellcheck="false" autocomplete="off">
+  <button id="scan" class="primary" type="button"><svg><use href="#i-play"/></svg><span id="scanLabel"></span></button>
+  <span class="grow"></span>
+  <label class="search"><svg><use href="#i-search"/></svg><input id="filter" type="search" spellcheck="false" autocomplete="off"></label>
+  <button id="theme" class="icon" type="button"><svg><use href="#i-moon"/></svg></button>
+  <div class="menuwrap">
+    <button id="menuBtn" class="icon" type="button"><svg><use href="#i-more"/></svg></button>
+    <div id="menu" class="menu" hidden></div>
+  </div>
+</header>
+
+<div id="progress" hidden><div id="bar"></div><span id="progressText"></span></div>
+<div id="banner" hidden></div>
+
+<nav id="actions"></nav>
+
+<main id="tablewrap">
+  <table id="grid">
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty"></div>
+</main>
+
+<footer id="status"><span id="statusText"></span><span class="grow"></span><span id="statusRight" class="muted"></span></footer>
+
+<div id="ctx" class="menu" hidden></div>
+<div id="toast" hidden></div>
+
+<dialog id="dlgPorts">
+  <form method="dialog" class="dlg">
+    <h3 data-i="portScanTitle"></h3>
+    <p class="muted" id="portScanFor"></p>
+    <input id="portSpec" spellcheck="false" autocomplete="off" value="1-1024">
+    <div class="chips">
+      <button type="button" data-spec="1-1024">1–1024</button>
+      <button type="button" data-spec="1-10000">1–10000</button>
+      <button type="button" data-spec="1-65535">1–65535</button>
+      <button type="button" data-spec="top" data-i="portsTop"></button>
+    </div>
+    <p class="muted small" data-i="portScanHint"></p>
+    <div class="buttons"><button value="cancel" data-i="cancel"></button><button id="portGo" class="primary" value="ok" data-i="scanPorts"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgName">
+  <form method="dialog" class="dlg">
+    <h3 data-i="nameTitle"></h3>
+    <p class="muted" id="nameFor"></p>
+    <input id="nameInput" maxlength="60" spellcheck="false" autocomplete="off">
+    <div class="buttons"><button value="cancel" data-i="cancel"></button><button id="nameGo" class="primary" value="ok" data-i="save"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAbout">
+  <form method="dialog" class="dlg about">
+    <img src="img/logo.svg" alt="" width="84" height="84">
+    <h3>IP Scanner <span class="muted">by Paker</span></h3>
+    <p class="muted" id="aboutVersion"></p>
+    <p data-i="aboutText"></p>
+    <p><a href="#" id="aboutSite">jkusa87-art.github.io</a></p>
+    <div class="buttons"><button class="primary" value="ok" data-i="close"></button></div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

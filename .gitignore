@@ -1,0 +1,7 @@
+bin/
+obj/
+publish/
+dist/
+installer/*.exe
+IPScanner/oui.txt
+__pycache__/
