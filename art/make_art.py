@@ -37,9 +37,12 @@ def trim(im, pad=0):
     bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     return im.crop(bb) if bb else im
 
+BOX = None   # wspólny kadr dla wszystkich klatek (żeby animacja nie skakała)
+
 def square(im, size):
-    im = trim(im)
-    s = max(im.size)
+    bb = BOX or im.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox()
+    im = im.crop(bb)
+    s = int(max(im.size) * 1.04)
     c = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     c.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
     return c.resize((size, size), Image.LANCZOS)
@@ -64,7 +67,10 @@ def welcome(fr, bgtop=(26, 110, 232), bgbot=(8, 52, 140)):
     return im
 
 def main():
+    global BOX
     fr = frames()
+    bbs = [f.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox() for f in fr]
+    BOX = (min(b[0] for b in bbs), min(b[1] for b in bbs), max(b[2] for b in bbs), max(b[3] for b in bbs))
     icon = square(fr[3], 512)
     icon.save(ROOT / "art" / "ipscanner-512.png")
     icon.save(ROOT / "IPScanner" / "ipscanner.png")
@@ -81,7 +87,7 @@ def main():
     hd.paste(h, (300 - 100 - 8, 7), h)
     hd.save(ROOT / "installer" / "header.bmp")
     # animacja na stronę: tam i z powrotem
-    seq = [square(f, 400) for f in fr]
+    seq = [square(f, 256) for f in fr]
     seq = seq + seq[2:0:-1]
     seq[0].save(ROOT / "art" / "ip-scanner-anim.webp", save_all=True, append_images=seq[1:], duration=[500, 450, 450, 900, 450, 450], loop=0, lossless=False, quality=85)
 
