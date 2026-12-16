@@ -14,7 +14,7 @@ Skanuje tylko to, co sam wskażesz. **Używaj wyłącznie we własnych sieciach 
 - **Eksport do CSV** (Excel; polskie znaki, separator `;`) z zabezpieczeniem przed formułami w nazwach z sieci.
 - **Zmiany od ostatniego skanu** – które urządzenia doszły, a które zniknęły; w pasku stanu liczba aktywnych i niemych (bez odpowiedzi na ping).
 - **Ikony rodzaju urządzenia** – router, kamera, drukarka, NAS, komputer, telewizor, IoT, telefon (zgadywane z producenta i portów).
-- Jasny i ciemny motyw, polski i angielski interfejs, automatyczne aktualizacje z GitHub Releases.
+- Jasny i ciemny motyw, 14 języków (język systemu, a gdy go brak – angielski; przełącznik na górnym pasku), automatyczne aktualizacje z GitHub Releases.
 
 ## Budowanie
 

@@ -49,6 +49,7 @@
   <button id="scan" class="primary" type="button"><svg><use href="#i-play"/></svg><span id="scanLabel"></span></button>
   <span class="grow"></span>
   <label class="search"><svg><use href="#i-search"/></svg><input id="filter" type="search" spellcheck="false" autocomplete="off"></label>
+  <select id="langSel" class="langsel"></select>
   <button id="theme" class="icon" type="button"><svg><use href="#i-moon"/></svg></button>
   <div class="menuwrap">
     <button id="menuBtn" class="icon" type="button"><svg><use href="#i-more"/></svg></button>
@@ -102,7 +103,7 @@
 <dialog id="dlgAbout">
   <form method="dialog" class="dlg about">
     <img src="img/logo.png" alt="" width="84" height="84">
-    <h3>IP Scanner <span class="muted">by Paker</span></h3>
+    <h3><span data-i="appShort">IP Scanner</span> <span class="muted">by Paker</span></h3>
     <p class="muted" id="aboutVersion"></p>
     <p data-i="aboutText"></p>
     <p><a href="#" id="aboutSite">jkusa87-art.github.io</a></p>
