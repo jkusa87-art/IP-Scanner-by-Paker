@@ -109,8 +109,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "IP Scanner by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "IP Scanner by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy skaner sieci lokalnej z rodziny programów Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nZnajduje urządzenia w sieci, pokazuje ich nazwy, adresy MAC i otwarte porty, wykrywa nowych intruzów i potrafi obudzić komputer przez sieć.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free local network scanner from the Paker family of programs – no ads, no account and no tracking.$\r$\n$\r$\nIt finds the devices on your network, shows their names, MAC addresses and open ports, spots new intruders and can wake a computer over the network.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy skaner sieci lokalnej z rodziny programów Paker – bez konta.$\r$\n$\r$\nZnajduje urządzenia w sieci, pokazuje ich nazwy, adresy MAC i otwarte porty, wykrywa nowych intruzów i potrafi obudzić komputer przez sieć.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free local network scanner from the Paker family of programs – no account needed.$\r$\n$\r$\nIt finds the devices on your network, shows their names, MAC addresses and open ports, spots new intruders and can wake a computer over the network.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "IP Scanner by Paker jest zainstalowany.$\r$\n$\r$\nSkanuj tylko własne sieci lub takie, na których skanowanie jest dozwolone."

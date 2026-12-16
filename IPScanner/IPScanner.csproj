@@ -10,7 +10,7 @@
     <Version>0.2.5</Version>
     <Product>IP Scanner by Paker</Product>
     <Company>Paker</Company>
-    <Description>IP Scanner by Paker – darmowy skaner sieci lokalnej bez reklam</Description>
+    <Description>IP Scanner by Paker – darmowy skaner sieci lokalnej</Description>
     <Copyright>Copyright © 2026 jkusa87-art – licencja GPL v3</Copyright>
     <ApplicationIcon>ipscanner.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
