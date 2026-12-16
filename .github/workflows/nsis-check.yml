@@ -1,0 +1,17 @@
+name: Sprawdzenie instalatora
+on:
+  push:
+    branches: ['test-langs']
+jobs:
+  nsis:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilacja samego instalatora (atrapa programu)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          New-Item -ItemType Directory -Force publish | Out-Null
+          Set-Content publish\dummy.txt "x"
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=0.0.1 /DSRCDIR=..\publish installer\ipscanner.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
