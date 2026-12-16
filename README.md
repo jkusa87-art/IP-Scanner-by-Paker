@@ -1,6 +1,6 @@
 # IP Scanner by Paker
 
-Darmowy skaner sieci lokalnej z rodziny programów Paker – bez reklam, bez konta i bez śledzenia.
+Darmowy skaner sieci lokalnej z rodziny programów Paker – bez konta.
 Skanuje tylko to, co sam wskażesz. **Używaj wyłącznie we własnych sieciach lub tam, gdzie skanowanie jest dozwolone.**
 
 ## Co potrafi
