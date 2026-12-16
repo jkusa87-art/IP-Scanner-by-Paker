@@ -7,6 +7,12 @@ name: Wydanie
 on:
   push:
     tags: ['v*']
+    branches: ['wydaj-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Znacznik wydania (np. v1.0.0); powstanie przy publikacji'
+        required: true
 
 permissions:
   contents: write
@@ -15,6 +21,11 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
+      - name: Znacznik wydania
+        shell: bash
+        run: |
+          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
+          echo "TAG=$T" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
@@ -25,7 +36,7 @@ jobs:
 
       - name: Numer wersji z tagu
         shell: bash
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        run: echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
       - name: Lista producentów kart sieciowych (IEEE)
         run: node scripts/fetch-oui.mjs
@@ -52,7 +63,7 @@ jobs:
         shell: bash
         run: |
           cp "installer/PakerIPScanner-Setup-${VERSION}.exe" IPScanner-Windows.exe
-          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           {
             echo "## Szybkie pobieranie / Quick download"
             echo
@@ -67,6 +78,7 @@ jobs:
       - name: Publikacja wydania
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           name: IP Scanner by Paker ${{ env.VERSION }}
           body_path: release-body.md
           generate_release_notes: true
