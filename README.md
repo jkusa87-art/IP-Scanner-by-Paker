@@ -32,7 +32,7 @@ makensis /DVERSION=0.1.0 /DSRCDIR=..\publish installer\ipscanner.nsi
 
 ## Prywatność
 
-Program nie wysyła wyników skanowania nigdzie. Połączenie z internetem służy wyłącznie do sprawdzania nowych wersji na GitHubie.
+Program nie wysyła wyników skanowania nigdzie. Połączenie z internetem służy do sprawdzania nowych wersji na GitHubie i pobrania baneru z innymi programami Paker.
 Ustawienia, ulubione zakresy, znane urządzenia i własne nazwy leżą lokalnie w `%LOCALAPPDATA%\Paker\IPScanner`.
 
 ## Licencja
