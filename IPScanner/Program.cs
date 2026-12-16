@@ -95,6 +95,7 @@ internal sealed class ScannerWindow
         {
             switch (cmd)
             {
+                case "lang": Lang.Set((string?)m["lang"] ?? ""); if (m["title"] is JsonNode tn) _win.SetTitle((string?)tn ?? "IP Scanner by Paker"); break;
                 case "ready": SendInfo(); _ = Updater.CheckAsync(Post, false); break;
                 case "scan": StartScan(m); break;
                 case "stop": _scanCts?.Cancel(); break;

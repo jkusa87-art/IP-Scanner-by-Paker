@@ -1,8 +1,10 @@
 import { host } from "./bridge.js";
+import { LANG_NAMES, moreTexts } from "./texts-more.js";
 
 // ───────────── teksty ─────────────
 const TEXT = {
   pl: {
+    appShort: "Skaner IP", language: "Język",
     scan: "Skanuj", stop: "Zatrzymaj", stopping: "Zatrzymuję…",
     portsQuick: "Popularne porty", portsNone: "Bez portów (szybko)", portsTop: "Rozszerzone (ok. 90 portów)", portsCustom: "Własne porty…",
     filter: "Szukaj…", favAdd: "Zapisz zakres w ulubionych", favDel: "Usuń zakres z ulubionych", rangeHint: "Zakres, np. 192.168.1.0/24",
@@ -34,6 +36,7 @@ const TEXT = {
     themeDark: "Ciemny motyw", themeLight: "Jasny motyw", err: m => m,
   },
   en: {
+    appShort: "IP Scanner", language: "Language",
     scan: "Scan", stop: "Stop", stopping: "Stopping…",
     portsQuick: "Common ports", portsNone: "No ports (fast)", portsTop: "Extended (about 90 ports)", portsCustom: "Custom ports…",
     filter: "Search…", favAdd: "Save range to favorites", favDel: "Remove range from favorites", rangeHint: "Range, e.g. 192.168.1.0/24",
@@ -65,9 +68,21 @@ const TEXT = {
     themeDark: "Dark theme", themeLight: "Light theme", err: m => m,
   },
 };
-const lang = (navigator.language || "pl").toLowerCase().startsWith("pl") ? "pl" : "en";
+Object.assign(TEXT, moreTexts(a => listIps(a)));
+// Język: wybrany ręcznie, inaczej systemowy, a gdy go nie ma na liście – angielski.
+function pickLang() {
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch { /* brak dostępu do pamięci przeglądarki */ }
+  if (TEXT[saved]) return saved;
+  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language || "en"]) {
+    const c = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (TEXT[c]) return c;
+  }
+  return "en";
+}
+let lang = pickLang();
+let T = TEXT[lang];
 document.documentElement.lang = lang;
-const T = TEXT[lang];
 
 // ───────────── stan ─────────────
 const hosts = new Map();        // ip → host
@@ -93,6 +108,12 @@ function toast(text, ms = 2600) {
 
 // ───────────── tłumaczenie statycznych elementów ─────────────
 function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = `${T.appShort} by Paker`;
+  $("langSel").title = T.language;
+  $("langSel").setAttribute("aria-label", T.language);
+  $("range").setAttribute("aria-label", T.rangeHint);
+  $("ports").setAttribute("aria-label", T.colPorts);
   document.querySelectorAll("[data-i]").forEach(el => { const v = T[el.dataset.i]; if (typeof v === "string") el.textContent = v; });
   $("range").placeholder = T.rangeHint;
   $("filter").placeholder = T.filter;
@@ -344,12 +365,13 @@ function guessType(h) {
   if (/espressif|tuya|shelly|sonoff|home-?assistant|lcfc|xiaomi mi|yeelight|philips lighting/.test(text) || has(1883, 8123)) return "iot";
   if (/roku|vizio|samsung|lg elec|lg innotek|sony|\btv\b|chromecast|android tv/.test(text) && !has(445, 3389) || has(8001, 8002, 8008, 8009)) return "tv";
   if (has(3389, 445, 135) || /microsoft|intel|dell|lenovo|desktop|laptop|asus|msi|gigabyte|hewlett|hp inc/.test(text)) return "pc";
-  if (/prywatn|losow|random|private/i.test(text) || /apple/.test(text)) return "phone";
+  if (/prywatn|losow|random|private|privat|privé|aleatori|casual|willekeurig|soukrom|súkrom|náhodn|приват|частн|випадков|случайн|özel|rastgele|私有|随机/i.test(text) || /apple/.test(text)) return "phone";
   return "unknown";
 }
 function typeIcon(h) {
-  const t = TYPES[guessType(h)];
-  return `<span class="dt" title="${esc(lang === "pl" ? t[1] : t[2])}">${t[0]}</span>`;
+  const key = guessType(h);
+  const label = T.types?.[key] ?? (lang === "pl" ? TYPES[key][1] : TYPES[key][2]);
+  return `<span class="dt" title="${esc(label)}">${TYPES[key][0]}</span>`;
 }
 
 function nameCell(h) {
@@ -397,7 +419,7 @@ function renderStatus(shown) {
     if (quiet) parts.push(T.silent(quiet));
   }
   if (newInScan > 0) parts.push(T.newN(newInScan));
-  if (lastScanMs != null && !lastCancelled) parts.push(T.took((lastScanMs / 1000).toFixed(1).replace(".", lang === "pl" ? "," : ".")));
+  if (lastScanMs != null && !lastCancelled) parts.push(T.took((lastScanMs / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })));
   if (lastCancelled) parts.push(T.cancelled);
   $("statusText").textContent = parts.join("  •  ");
   $("statusRight").textContent = host.demo ? T.demoBanner : (!info.vendors ? T.vendorsMissing : "");
@@ -629,9 +651,24 @@ host.on("info", m => {
   renderAll();
 });
 
+// ───────────── wybór języka (14 języków) ─────────────
+for (const [code, name] of Object.entries(LANG_NAMES)) $("langSel").add(new Option(name, code));
+$("langSel").value = lang;
+$("langSel").addEventListener("change", e => {
+  lang = e.target.value; T = TEXT[lang];
+  try { localStorage.setItem("lang", lang); } catch { /* ignoruj */ }
+  applyStatic();
+  $("theme").title = document.documentElement.dataset.theme === "dark" ? T.themeLight : T.themeDark;
+  updateFavButton();
+  renderAll();
+  renderScanButton();
+  host.send({ cmd: "lang", lang, title: document.title });
+});
+
 initTheme();
 applyStatic();
 renderAll();
 renderScanButton();
 host.start();
+host.send({ cmd: "lang", lang, title: document.title });
 host.send({ cmd: "ready" });

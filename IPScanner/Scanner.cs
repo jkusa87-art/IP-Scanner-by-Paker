@@ -68,7 +68,7 @@ internal static class Scanner
             if (slash > 0)
             {
                 if (!TryIp(part[..slash], out var ip) || !int.TryParse(part[(slash + 1)..], out int bits) || bits < 8 || bits > 32)
-                { error = Lang.T($"Nieprawidłowy zakres: {part}", $"Invalid range: {part}"); return new(); }
+                { error = Lang.F("Nieprawidłowy zakres: {0}", "Invalid range: {0}", part); return new(); }
                 uint mask = bits == 0 ? 0 : uint.MaxValue << (32 - bits);
                 from = ip & mask;
                 to = from | ~mask;
@@ -76,23 +76,23 @@ internal static class Scanner
             }
             else if (dash > 0)
             {
-                if (!TryIp(part[..dash], out from)) { error = Lang.T($"Nieprawidłowy zakres: {part}", $"Invalid range: {part}"); return new(); }
+                if (!TryIp(part[..dash], out from)) { error = Lang.F("Nieprawidłowy zakres: {0}", "Invalid range: {0}", part); return new(); }
                 string right = part[(dash + 1)..];
-                if (right.Contains('.')) { if (!TryIp(right, out to)) { error = Lang.T($"Nieprawidłowy zakres: {part}", $"Invalid range: {part}"); return new(); } }
+                if (right.Contains('.')) { if (!TryIp(right, out to)) { error = Lang.F("Nieprawidłowy zakres: {0}", "Invalid range: {0}", part); return new(); } }
                 else
                 {
-                    if (!int.TryParse(right, out int last) || last < 0 || last > 255) { error = Lang.T($"Nieprawidłowy zakres: {part}", $"Invalid range: {part}"); return new(); }
+                    if (!int.TryParse(right, out int last) || last < 0 || last > 255) { error = Lang.F("Nieprawidłowy zakres: {0}", "Invalid range: {0}", part); return new(); }
                     to = (from & 0xFFFFFF00u) | (uint)last;
                 }
                 if (to < from) (from, to) = (to, from);
             }
             else
             {
-                if (!TryIp(part, out from)) { error = Lang.T($"Nieprawidłowy adres: {part}", $"Invalid address: {part}"); return new(); }
+                if (!TryIp(part, out from)) { error = Lang.F("Nieprawidłowy adres: {0}", "Invalid address: {0}", part); return new(); }
                 to = from;
             }
             if ((long)to - from + 1 + set.Count > MaxHosts)
-            { error = Lang.T($"Zakres jest za duży (najwyżej {MaxHosts} adresów).", $"The range is too large (at most {MaxHosts} addresses)."); return new(); }
+            { error = Lang.F("Zakres jest za duży (najwyżej {0} adresów).", "The range is too large (at most {0} addresses).", MaxHosts); return new(); }
             for (long x = from; x <= to; x++) set.Add((uint)x);
         }
         return set.ToList();
@@ -154,7 +154,7 @@ internal static class Scanner
         [3000] = "http", [3128] = "proxy", [3306] = "mysql", [3389] = "rdp", [3690] = "svn", [4443] = "https", [5000] = "http", [5001] = "https",
         [5060] = "sip", [5222] = "xmpp", [5357] = "wsd", [5432] = "postgres", [5555] = "adb", [5601] = "kibana", [5672] = "amqp", [5900] = "vnc",
         [5985] = "winrm", [6379] = "redis", [6667] = "irc", [8000] = "http", [8008] = "http", [8080] = "http", [8081] = "http", [8123] = "home-assistant",
-        [8443] = "https", [8554] = "rtsp", [8888] = "http", [9000] = "http", [9090] = "http", [9100] = "drukarka", [9200] = "elastic", [9443] = "https",
+        [8443] = "https", [8554] = "rtsp", [8888] = "http", [9000] = "http", [9090] = "http", [9100] = "jetdirect", [9200] = "elastic", [9443] = "https",
         [10000] = "webmin", [27017] = "mongodb", [32400] = "plex", [51820] = "wireguard",
     };
 
@@ -184,7 +184,7 @@ internal static class Scanner
                 ok = int.TryParse(part, out a);
                 b = a;
             }
-            if (!ok || a < 1 || b > 65535 || b < a) { error = Lang.T($"Nieprawidłowe porty: {part}", $"Invalid ports: {part}"); return null; }
+            if (!ok || a < 1 || b > 65535 || b < a) { error = Lang.F("Nieprawidłowe porty: {0}", "Invalid ports: {0}", part); return null; }
             for (int p = a; p <= b; p++) set.Add(p);
         }
         return set.ToArray();

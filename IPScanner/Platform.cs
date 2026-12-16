@@ -52,12 +52,48 @@ internal static class Platform
     }
 }
 
-/// <summary>Teksty okien systemowych w języku systemu.</summary>
+/// <summary>Teksty okien systemowych i błędów: język wybrany w programie, inaczej systemowy, a gdy go nie ma – angielski.</summary>
 internal static class Lang
 {
-    private static readonly bool Pl = CultureInfo.CurrentUICulture.Name.StartsWith("pl", StringComparison.OrdinalIgnoreCase)
-        || (Environment.GetEnvironmentVariable("LANG") ?? "").StartsWith("pl", StringComparison.OrdinalIgnoreCase);
-    public static string T(string pl, string en) => Pl ? pl : en;
+    // kolejność w tablicach jak w web/texts-more.js
+    private static readonly string[] Codes = { "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh" };
+    private static readonly Dictionary<string, string[]> Texts = new()
+    {
+        ["Adres prywatny / losowy"] = new[] { "Private / zufällige Adresse", "Adresse privée / aléatoire", "Dirección privada / aleatoria", "Indirizzo privato / casuale", "Endereço privado / aleatório", "Privé / willekeurig adres", "Soukromá / náhodná adresa", "Súkromná / náhodná adresa", "Приватна / випадкова адреса", "Частный / случайный адрес", "Özel / rastgele adres", "私有 / 随机地址" },
+        ["Nieprawidłowe porty."] = new[] { "Ungültige Ports.", "Ports non valides.", "Puertos no válidos.", "Porte non valide.", "Portas inválidas.", "Ongeldige poorten.", "Neplatné porty.", "Neplatné porty.", "Неприпустимі порти.", "Недопустимые порты.", "Geçersiz portlar.", "端口无效。" },
+        ["Plik CSV (Excel)"] = new[] { "CSV-Datei (Excel)", "Fichier CSV (Excel)", "Archivo CSV (Excel)", "File CSV (Excel)", "Arquivo CSV (Excel)", "CSV-bestand (Excel)", "Soubor CSV (Excel)", "Súbor CSV (Excel)", "Файл CSV (Excel)", "Файл CSV (Excel)", "CSV dosyası (Excel)", "CSV 文件(Excel)" },
+        ["Skanowanie już trwa."] = new[] { "Ein Scan läuft bereits.", "Une analyse est déjà en cours.", "Ya hay un escaneo en curso.", "Una scansione è già in corso.", "Já há uma varredura em andamento.", "Er loopt al een scan.", "Skenování už probíhá.", "Skenovanie už prebieha.", "Сканування вже триває.", "Сканирование уже идёт.", "Tarama zaten sürüyor.", "扫描已在进行中。" },
+        ["Suma kontrolna się nie zgadza – plik jest uszkodzony."] = new[] { "Prüfsumme stimmt nicht – die Datei ist beschädigt.", "Somme de contrôle incorrecte – le fichier est endommagé.", "La suma de comprobación no coincide: el archivo está dañado.", "Checksum errato – il file è danneggiato.", "A soma de verificação não confere – o arquivo está danificado.", "Controlegetal klopt niet – het bestand is beschadigd.", "Kontrolní součet nesouhlasí – soubor je poškozený.", "Kontrolný súčet nesedí – súbor je poškodený.", "Контрольна сума не збігається — файл пошкоджено.", "Контрольная сумма не совпадает — файл повреждён.", "Sağlama toplamı uyuşmuyor – dosya bozuk.", "校验和不匹配,文件已损坏。" },
+        ["To urządzenie nie ma znanego adresu MAC."] = new[] { "Für dieses Gerät ist keine MAC-Adresse bekannt.", "Cet appareil n’a pas d’adresse MAC connue.", "Este dispositivo no tiene una dirección MAC conocida.", "Questo dispositivo non ha un indirizzo MAC noto.", "Este aparelho não tem um endereço MAC conhecido.", "Van dit apparaat is geen MAC-adres bekend.", "Toto zařízení nemá známou adresu MAC.", "Toto zariadenie nemá známu adresu MAC.", "Для цього пристрою немає відомої MAC-адреси.", "У этого устройства нет известного MAC-адреса.", "Bu cihazın bilinen bir MAC adresi yok.", "此设备没有已知的 MAC 地址。" },
+        ["Wpisz zakres adresów, np. 192.168.1.0/24."] = new[] { "Geben Sie einen Adressbereich ein, z. B. 192.168.1.0/24.", "Saisissez une plage d’adresses, p. ex. 192.168.1.0/24.", "Escribe un rango de direcciones, p. ej. 192.168.1.0/24.", "Inserisci un intervallo di indirizzi, ad es. 192.168.1.0/24.", "Digite um intervalo de endereços, ex.: 192.168.1.0/24.", "Voer een adresbereik in, bijv. 192.168.1.0/24.", "Zadejte rozsah adres, např. 192.168.1.0/24.", "Zadajte rozsah adries, napr. 192.168.1.0/24.", "Введіть діапазон адрес, напр. 192.168.1.0/24.", "Введите диапазон адресов, напр. 192.168.1.0/24.", "Bir adres aralığı girin, ör. 192.168.1.0/24.", "请输入地址范围,例如 192.168.1.0/24。" },
+        ["Zapisz wyniki skanowania"] = new[] { "Scanergebnisse speichern", "Enregistrer les résultats de l’analyse", "Guardar los resultados del escaneo", "Salva i risultati della scansione", "Salvar os resultados da varredura", "Scanresultaten opslaan", "Uložit výsledky skenování", "Uložiť výsledky skenovania", "Зберегти результати сканування", "Сохранить результаты сканирования", "Tarama sonuçlarını kaydet", "保存扫描结果" },
+        ["Nieprawidłowe porty: {0}"] = new[] { "Ungültige Ports: {0}", "Ports non valides : {0}", "Puertos no válidos: {0}", "Porte non valide: {0}", "Portas inválidas: {0}", "Ongeldige poorten: {0}", "Neplatné porty: {0}", "Neplatné porty: {0}", "Неприпустимі порти: {0}", "Недопустимые порты: {0}", "Geçersiz portlar: {0}", "端口无效:{0}" },
+        ["Nieprawidłowy adres: {0}"] = new[] { "Ungültige Adresse: {0}", "Adresse non valide : {0}", "Dirección no válida: {0}", "Indirizzo non valido: {0}", "Endereço inválido: {0}", "Ongeldig adres: {0}", "Neplatná adresa: {0}", "Neplatná adresa: {0}", "Неприпустима адреса: {0}", "Недопустимый адрес: {0}", "Geçersiz adres: {0}", "地址无效:{0}" },
+        ["Nieprawidłowy zakres: {0}"] = new[] { "Ungültiger Bereich: {0}", "Plage non valide : {0}", "Rango no válido: {0}", "Intervallo non valido: {0}", "Intervalo inválido: {0}", "Ongeldig bereik: {0}", "Neplatný rozsah: {0}", "Neplatný rozsah: {0}", "Неприпустимий діапазон: {0}", "Недопустимый диапазон: {0}", "Geçersiz aralık: {0}", "范围无效:{0}" },
+        ["Zakres jest za duży (najwyżej {0} adresów)."] = new[] { "Der Bereich ist zu groß (höchstens {0} Adressen).", "La plage est trop grande ({0} adresses au maximum).", "El rango es demasiado grande (como máximo {0} direcciones).", "L’intervallo è troppo grande (al massimo {0} indirizzi).", "O intervalo é grande demais (no máximo {0} endereços).", "Het bereik is te groot (maximaal {0} adressen).", "Rozsah je příliš velký (nejvýše {0} adres).", "Rozsah je príliš veľký (najviac {0} adries).", "Діапазон завеликий (не більше {0} адрес).", "Диапазон слишком велик (не более {0} адресов).", "Aralık çok büyük (en fazla {0} adres).", "范围过大(最多 {0} 个地址)。" },
+    };
+
+    private static string _code = Detect();
+
+    private static string Detect()
+    {
+        string c = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        if (c != "iv") return c;
+        string env = Environment.GetEnvironmentVariable("LANG") ?? "";
+        return env.Length >= 2 ? env[..2].ToLowerInvariant() : "en";
+    }
+
+    /// <summary>Język wybrany w programie (kod z interfejsu).</summary>
+    public static void Set(string code) { if (!string.IsNullOrEmpty(code)) _code = code; }
+
+    public static string T(string pl, string en)
+    {
+        if (_code == "pl") return pl;
+        int i = Array.IndexOf(Codes, _code);
+        return i >= 0 && Texts.TryGetValue(pl, out var t) ? t[i] : en;
+    }
+
+    public static string F(string pl, string en, params object[] a) => string.Format(T(pl, en), a);
 }
 
 /// <summary>Ustawienia programu w plikach JSON: okno, ulubione zakresy, znane urządzenia, własne nazwy.</summary>
