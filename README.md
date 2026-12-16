@@ -38,3 +38,7 @@ Ustawienia, ulubione zakresy, znane urządzenia i własne nazwy leżą lokalnie 
 ## Licencja
 
 GPL v3 – patrz `LICENSE.txt`. Lista producentów pochodzi z publicznego rejestru IEEE.
+
+## Standard
+
+Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
