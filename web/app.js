@@ -121,19 +121,6 @@ function applyStatic() {
   $("fav").title = T.favAdd;
 }
 
-// ───────────── motyw ─────────────
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t;
-  $("theme").title = t === "dark" ? T.themeLight : T.themeDark;
-  try { localStorage.setItem("theme", t); } catch { /* brak dostępu do pamięci przeglądarki */ }
-}
-function initTheme() {
-  let t = null;
-  try { t = localStorage.getItem("theme"); } catch { /* ignoruj */ }
-  if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  applyTheme(t);
-  $("theme").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-}
 
 // ───────────── zakres i ulubione ─────────────
 function fillRangeList() {
@@ -658,14 +645,12 @@ $("langSel").addEventListener("change", e => {
   lang = e.target.value; T = TEXT[lang];
   try { localStorage.setItem("lang", lang); } catch { /* ignoruj */ }
   applyStatic();
-  $("theme").title = document.documentElement.dataset.theme === "dark" ? T.themeLight : T.themeDark;
   updateFavButton();
   renderAll();
   renderScanButton();
   host.send({ cmd: "lang", lang, title: document.title });
 });
 
-initTheme();
 applyStatic();
 renderAll();
 renderScanButton();
