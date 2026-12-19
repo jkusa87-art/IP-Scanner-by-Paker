@@ -45,7 +45,7 @@ export const host = {
   get demo() { return transport.kind === "demo"; },
   on(event, fn) { handlers.set(event, fn); },
   send(msg) {
-    if (transport.send) { transport.send(JSON.stringify(msg)); return true; }
+    if (transport.send) { transport.send(JSON.stringify({ ...msg, token: location.pathname.split("/")[1] })); return true; }
     if (demo) { demo.receive(msg); return true; }
     return false;
   },
