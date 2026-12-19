@@ -23,12 +23,21 @@ Stack jak w pozostałych programach Paker: .NET 8 + Photino (WebView2) + wspóln
 ```
 node scripts/fetch-oui.mjs         # lista producentów kart sieciowych (IEEE) → IPScanner/oui.txt
 dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish
-makensis /DVERSION=0.1.0 /DSRCDIR=..\publish installer\ipscanner.nsi
+node installer/generate-uninstall.cjs
+makensis /DVERSION=0.3.6 /DSRCDIR=..\publish installer\ipscanner.nsi
 ```
 
-- Wersja testowa (bez publikacji): wypchnij gałąź `test-0.1.0` albo uruchom „Wersja testowa” w zakładce Actions – gotowy instalator będzie w Artifacts.
-- Wydanie: `git tag v0.1.0 && git push origin v0.1.0`. Menedżer aplikacji Paker pobiera plik `IPScanner-Windows.exe`.
+- Wersja testowa (bez publikacji): wypchnij gałąź `test-0.3.6` albo uruchom „Build and verify IP Scanner” w zakładce Actions – gotowy instalator będzie w Artifacts.
+- Wydanie: `git tag v0.3.6 && git push origin v0.3.6`. Menedżer aplikacji Paker pobiera plik `IPScanner-Windows.exe`.
 - Interfejs można obejrzeć w zwykłej przeglądarce (np. `python -m http.server` w folderze `web/`) – działa wtedy tryb pokazowy z przykładowymi danymi.
+
+## Ograniczenia i aktualizacje
+
+- Brak odpowiedzi ICMP nie dowodzi, że urządzenie jest offline. Wpis ARP może być nieaktualny. Producent MAC to wskazówka, nie pewne rozpoznanie sprzętu; adresy prywatne/losowe mogą nie mieć przypisanego producenta.
+- Porty TCP wskazują możliwość połączenia, nie potwierdzają rodzaju usługi. Globalnie maksymalnie 64 aktywne próby TCP, do 65 536 adresów i 1 000 000 kombinacji adres/port w jednym skanie sieci. Pełny zakres 1–65535 jednego urządzenia pozostaje możliwy.
+- Instalator i Menedżer zachowują nazwę `IPScanner-Windows.exe`. Wbudowany aktualizator wymaga SHA-256 podanego przez GitHub oraz zgodnej długości i wersji pliku. Jest to kontrola integralności, nie niezależny podpis Authenticode. Gdy nie ma skrótu, można otworzyć stronę wydania zamiast automatycznej instalacji. Zamknij program przed ręczną instalacją/deinstalacją.
+- Testy: `dotnet run --project tests/Tests.csproj -c Release`. Testy uruchamiają wyłącznie lokalny serwer oraz połączenie TCP loopback.
+- Rejestr IEEE MA-L jest pobierany przy budowaniu; nie jest to pełna baza wszystkich rozmiarów przydziałów MAC. W pakiecie `oui-source.json` opisuje źródło, datę, liczbę rekordów i SHA-256 pobranego CSV.
 
 ## Prywatność
 

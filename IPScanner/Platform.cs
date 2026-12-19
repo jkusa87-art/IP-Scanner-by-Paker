@@ -16,10 +16,15 @@ internal static class Platform
         return IPAddress.TryParse(s, out var a) && a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? a.ToString() : null;
     }
 
+    public static void OpenExternalLink(string url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == "https" && u.IsDefaultPort && u.UserInfo.Length == 0 &&
+            (u.Host == "jkusa87-art.github.io" || u.Host == "github.com" && u.AbsolutePath.StartsWith("/jkusa87-art/", StringComparison.Ordinal))) OpenUrl(u.AbsoluteUri);
+    }
+
     public static void OpenUrl(string url)
     {
-        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0) return;
         try
         {
             if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });

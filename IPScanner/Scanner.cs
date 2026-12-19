@@ -26,6 +26,8 @@ internal sealed record LocalNet(string Name, string Ip, uint Network, uint Mask,
 internal static class Scanner
 {
     public const int MaxHosts = 65536;
+    public const long MaxPortAttempts = 1_000_000;
+    private static readonly SemaphoreSlim TcpSlots = new(64);
 
     // ───────────── adresy ─────────────
 
@@ -43,7 +45,7 @@ internal static class Scanner
     private static bool TryIp(string s, out uint v)
     {
         v = 0;
-        if (!IPAddress.TryParse(s.Trim(), out var a) || a.AddressFamily != AddressFamily.InterNetwork) return false;
+        if (!IPAddress.TryParse(s.Trim(), out var a) || a.AddressFamily != AddressFamily.InterNetwork || a.ToString() != s.Trim()) return false;
         // „1.2” czy „1” System.Net uzna za poprawne – wymagamy pełnego zapisu a.b.c.d
         if (s.Trim().Split('.').Length != 4) return false;
         v = ToUInt(a);
@@ -58,6 +60,7 @@ internal static class Scanner
     {
         error = null;
         var set = new SortedSet<uint>();
+        if (text.Length > 8192) { error = Lang.T("Za długi zakres.", "Range is too long."); return new(); }
         var parts = text.Split(new[] { ',', ';', ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) { error = Lang.T("Wpisz zakres adresów, np. 192.168.1.0/24.", "Enter an address range, e.g. 192.168.1.0/24."); return new(); }
         foreach (var part in parts)
@@ -91,9 +94,13 @@ internal static class Scanner
                 if (!TryIp(part, out from)) { error = Lang.F("Nieprawidłowy adres: {0}", "Invalid address: {0}", part); return new(); }
                 to = from;
             }
-            if ((long)to - from + 1 + set.Count > MaxHosts)
+            if ((long)to - from + 1 > MaxHosts)
             { error = Lang.F("Zakres jest za duży (najwyżej {0} adresów).", "The range is too large (at most {0} addresses).", MaxHosts); return new(); }
-            for (long x = from; x <= to; x++) set.Add((uint)x);
+            for (long x = from; x <= to; x++)
+            {
+                set.Add((uint)x);
+                if (set.Count > MaxHosts) { error = Lang.F("Zakres jest za duży (najwyżej {0} adresów).", "The range is too large (at most {0} addresses).", MaxHosts); return new(); }
+            }
         }
         return set.ToList();
     }
@@ -165,6 +172,7 @@ internal static class Scanner
     {
         error = null;
         spec = (spec ?? "quick").Trim().ToLowerInvariant();
+        if (spec.Length > 8192) { error = Lang.T("Za długa lista portów.", "Port list is too long."); return null; }
         if (spec == "none" || spec.Length == 0) return Array.Empty<int>();
         if (spec == "quick") return Quick;
         if (spec == "top") return Top;
@@ -205,12 +213,12 @@ internal static class Scanner
         onProgress("discover", 0, total);
 
         // 1) ping wszystkich adresów
-        await Parallel.ForEachAsync(targets, new ParallelOptions { MaxDegreeOfParallelism = 200, CancellationToken = ct }, async (ip, token) =>
+        await Parallel.ForEachAsync(targets, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(targets.Count / 4, 16, 128), CancellationToken = ct }, async (ip, token) =>
         {
             try
             {
                 using var ping = new Ping();
-                var r = await ping.SendPingAsync(ToAddress(ip), 900);
+                var r = await ping.SendPingAsync(ToAddress(ip), 900).WaitAsync(token);
                 if (r.Status == IPStatus.Success)
                 {
                     var h = new HostInfo { Ip = ToText(ip), Alive = true, Ms = r.RoundtripTime, Pending = true };
@@ -225,9 +233,10 @@ internal static class Scanner
         ct.ThrowIfCancellationRequested();
 
         // 2) tablica ARP: adresy MAC oraz urządzenia, które nie odpowiadają na ping, ale są w sieci lokalnej
-        var arp = ReadArp();
+        var arp = await ReadArpAsync(ct);
         foreach (var ip in targets)
         {
+            ct.ThrowIfCancellationRequested();
             if (!arp.TryGetValue(ToText(ip), out var mac)) continue;
             bool local = nets.Any(n => (ip & n.Mask) == n.Network);
             if (!local) continue;
@@ -248,6 +257,7 @@ internal static class Scanner
                 var addr = IPAddress.Parse(h.Ip);
                 var nameTask = resolveNames ? ResolveNameAsync(addr, token) : Task.FromResult("");
                 var portTask = ports.Length > 0 ? ScanPortsAsync(addr, ports, 500, null, token) : Task.FromResult(new List<int>());
+                await Task.WhenAll(nameTask, portTask);
                 h.Name = await nameTask;
                 h.Ports = await portTask;
             }
@@ -279,35 +289,36 @@ internal static class Scanner
 
     private static async Task<bool> TcpOpenAsync(IPAddress ip, int port, int timeoutMs, CancellationToken ct)
     {
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeoutMs);
-        using var client = new TcpClient();
+        await TcpSlots.WaitAsync(ct);
         try
         {
-            await client.ConnectAsync(ip, port, cts.Token);
-            return client.Connected;
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(timeoutMs);
+            using var client = new TcpClient();
+            try { await client.ConnectAsync(ip, port, cts.Token); return client.Connected; }
+            catch (Exception) when (!ct.IsCancellationRequested) { return false; }
         }
-        catch { return false; }
+        finally { TcpSlots.Release(); }
     }
 
     // ───────────── nazwy ─────────────
 
     private static async Task<string> ResolveNameAsync(IPAddress ip, CancellationToken ct)
     {
-        var dns = DnsNameAsync(ip);
+        var dns = DnsNameAsync(ip, ct);
         var nb = NetBiosNameAsync(ip, ct);
-        string d = await dns;
-        if (d.Length > 0) return d;
-        return await nb;
+        await Task.WhenAll(dns, nb);
+        ct.ThrowIfCancellationRequested();
+        return dns.Result.Length > 0 ? dns.Result : nb.Result;
     }
 
-    private static async Task<string> DnsNameAsync(IPAddress ip)
+    private static async Task<string> DnsNameAsync(IPAddress ip, CancellationToken ct)
     {
         try
         {
-            var t = Dns.GetHostEntryAsync(ip);
-            if (await Task.WhenAny(t, Task.Delay(1500)) != t) return "";
-            string n = t.Result.HostName;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(1500);
+            string n = (await Dns.GetHostEntryAsync(ip.ToString(), timeout.Token)).HostName;
             return n == ip.ToString() ? "" : n;
         }
         catch { return ""; }
@@ -323,10 +334,11 @@ internal static class Scanner
             for (int i = 0; i < 30; i++) q.Add((byte)'A');
             q.AddRange(new byte[] { 0, 0, 0x21, 0, 1 });
             using var udp = new UdpClient();
-            await udp.SendAsync(q.ToArray(), q.Count, new IPEndPoint(ip, 137));
-            var recv = udp.ReceiveAsync(ct).AsTask();
-            if (await Task.WhenAny(recv, Task.Delay(700, ct)) != recv) return "";
-            var data = recv.Result.Buffer;
+            udp.Connect(ip, 137);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(700);
+            await udp.SendAsync(q.ToArray().AsMemory(), timeout.Token);
+            var data = (await udp.ReceiveAsync(timeout.Token)).Buffer;
             if (data.Length < 57) return "";
             int count = data[56];
             int pos = 57;
@@ -349,7 +361,7 @@ internal static class Scanner
     private static string NormalizeMac(string mac) => mac.Replace('-', ':').ToUpperInvariant();
 
     /// <summary>Adresy MAC z tablicy ARP systemu (IP → MAC).</summary>
-    public static Dictionary<string, string> ReadArp()
+    public static async Task<Dictionary<string, string>> ReadArpAsync(CancellationToken ct)
     {
         var res = new Dictionary<string, string>();
         try
@@ -359,11 +371,17 @@ internal static class Scanner
             {
                 var psi = new ProcessStartInfo("arp", "-a") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
                 using var p = Process.Start(psi)!;
-                string text = p.StandardOutput.ReadToEnd();
-                p.WaitForExit(3000);
-                lines = text.Split('\n');
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(3000);
+                try
+                {
+                    var output = p.StandardOutput.ReadToEndAsync(timeout.Token);
+                    await p.WaitForExitAsync(timeout.Token);
+                    lines = (await output).Split('\n');
+                }
+                catch (OperationCanceledException) { try { if (!p.HasExited) p.Kill(); } catch { } ct.ThrowIfCancellationRequested(); return res; }
             }
-            else if (File.Exists("/proc/net/arp")) lines = File.ReadAllLines("/proc/net/arp").Skip(1);
+            else if (File.Exists("/proc/net/arp")) lines = File.ReadAllLines("/proc/net/arp").Skip(1).Select(l => { var f = l.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries); return f.Length >= 4 && f[2] == "0x2" ? f[0] + " " + f[3] : ""; });
             else return res;
 
             foreach (var line in lines)
@@ -375,7 +393,8 @@ internal static class Scanner
                 res[m.Groups[1].Value] = mac;
             }
         }
-        catch { }
+        catch (Exception) when (!ct.IsCancellationRequested) { }
+        ct.ThrowIfCancellationRequested();
         return res;
     }
 
