@@ -11,8 +11,6 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        // skanowanie używa wielu równoległych zadań – nie czekamy na powolne rozkręcanie puli wątków
-        ThreadPool.SetMinThreads(128, 128);
         new ScannerWindow().Run();
     }
 }
@@ -55,9 +53,11 @@ internal sealed class ScannerWindow
     {
         _win.Load(_server.BaseUrl + "index.html");
         _win.WaitForClose();
-        _scanCts?.Cancel();
+        CancelScan(); Updater.Cancel();
         _server.Dispose();
     }
+
+    private void CancelScan() { lock (_lock) _scanCts?.Cancel(); }
 
     private bool OnClosing()
     {
@@ -67,7 +67,7 @@ internal sealed class ScannerWindow
             AppSettings.SaveWindow(s.Width, s.Height, _win.Maximized);
         }
         catch { }
-        _scanCts?.Cancel();
+        CancelScan();
         return false;
     }
 
@@ -87,18 +87,20 @@ internal sealed class ScannerWindow
 
     private void OnMessage(string raw)
     {
+        if (raw.Length > 32 * 1024 * 1024) return;
         JsonObject? m;
         try { m = JsonNode.Parse(raw) as JsonObject; } catch { return; }
         if (m == null) return;
-        string cmd = (string?)m["cmd"] ?? "";
         try
         {
+            if ((string?)m["token"] != _server.Token) return;
+            string cmd = (string?)m["cmd"] ?? "";
             switch (cmd)
             {
                 case "lang": Lang.Set((string?)m["lang"] ?? ""); if (m["title"] is JsonNode tn) _win.SetTitle((string?)tn ?? "IP Scanner by Paker"); break;
                 case "ready": SendInfo(); _ = Updater.CheckAsync(Post, false); break;
                 case "scan": StartScan(m); break;
-                case "stop": _scanCts?.Cancel(); break;
+                case "stop": CancelScan(); break;
                 case "portscan": _ = PortScan(m); break;
                 case "action": DoAction(m); break;
                 case "wake": _ = Wake(m); break;
@@ -107,7 +109,7 @@ internal sealed class ScannerWindow
                 case "setting": if (m["key"] != null && m["value"] != null) AppSettings.SetString(((string?)m["key"])!, ((string?)m["value"])!); break;
                 case "alias": Devices.SetAlias(((string?)m["key"]) ?? "", ((string?)m["name"]) ?? ""); break;
                 case "approve": Approve(m); break;
-                case "link": Platform.OpenUrl((string?)m["url"] ?? ""); break;
+                case "link": Platform.OpenExternalLink((string?)m["url"] ?? ""); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Post, true); break;
                 case "installUpdate": _ = InstallUpdate(); break;
                 case "cancelUpdate": Updater.Cancel(); break;
@@ -182,6 +184,9 @@ internal sealed class ScannerWindow
         var ports = Scanner.ParsePorts(portSpec, out err);
         if (ports == null) { Error(err ?? "?"); Post(new JsonObject { ["event"] = "scanEnd", ["error"] = true }); return; }
 
+        if ((long)targets.Count * ports.Length > Scanner.MaxPortAttempts)
+        { Error(Lang.T("Za dużo kombinacji adresów i portów. Zmniejsz zakres lub liczbę portów.", "Too many address/port combinations. Reduce the range or port count.")); Post(new JsonObject { ["event"] = "scanEnd", ["error"] = true }); return; }
+
         lock (_lock)
         {
             if (_scanCts != null) { Error(Lang.T("Skanowanie już trwa.", "A scan is already running.")); return; }
@@ -206,14 +211,14 @@ internal sealed class ScannerWindow
             var queue = new System.Collections.Concurrent.ConcurrentDictionary<string, HostInfo>();
             var seen = new System.Collections.Concurrent.ConcurrentDictionary<string, HostInfo>();
             string stage = "discover"; int done = 0, total = targets.Count;
-            bool finished = false;
+            int finished = 0;
 
             // wyniki i postęp wysyłamy porcjami, żeby nie zalać interfejsu
             var pump = Task.Run(async () =>
             {
                 while (true)
                 {
-                    bool last = finished;
+                    bool last = Volatile.Read(ref finished) != 0;
                     var items = new JsonArray();
                     foreach (var key in queue.Keys.ToList())
                         if (queue.TryRemove(key, out var h)) items.Add(HostJson(h, aliases, known, baseline));
@@ -224,7 +229,7 @@ internal sealed class ScannerWindow
                 }
             });
 
-            bool cancelled = false;
+            bool cancelled = false, failed = false;
             try
             {
                 await Scanner.ScanAsync(targets, ports, names,
@@ -233,13 +238,13 @@ internal sealed class ScannerWindow
                     cts.Token);
             }
             catch (OperationCanceledException) { cancelled = true; }
-            catch (Exception ex) { Error(ex.Message); }
+            catch (Exception ex) { failed = true; Error(ex.Message); }
 
-            finished = true;
+            Volatile.Write(ref finished, 1);
             await pump;
 
             int newCount = 0;
-            if (!cancelled)
+            if (!cancelled && !failed)
             {
                 var withMac = seen.Values.Where(h => h.Mac.Length == 17).Select(h => h.Mac).ToList();
                 if (baseline) Devices.Approve(_scope, withMac);
@@ -247,12 +252,12 @@ internal sealed class ScannerWindow
                 // pełny skan (nie przerwany) staje się punktem odniesienia dla porównania przy następnym skanie
                 try { Devices.SaveScan(_scope, seen.Values); } catch { }
             }
+            lock (_lock) { _scanCts = null; }
             Post(new JsonObject
             {
                 ["event"] = "scanEnd", ["found"] = seen.Count, ["ms"] = sw.ElapsedMilliseconds, ["cancelled"] = cancelled,
-                ["newCount"] = newCount, ["baseline"] = baseline && !cancelled, ["scope"] = _scope,
+                ["newCount"] = newCount, ["baseline"] = baseline && !cancelled && !failed, ["error"] = failed, ["scope"] = _scope,
             });
-            lock (_lock) { _scanCts = null; }
             cts.Dispose();
         });
     }
@@ -278,6 +283,7 @@ internal sealed class ScannerWindow
             Post(new JsonObject { ["event"] = "portScanEnd", ["ip"] = ip, ["ports"] = arr, ["cancelled"] = false });
         }
         catch (OperationCanceledException) { Post(new JsonObject { ["event"] = "portScanEnd", ["ip"] = ip, ["cancelled"] = true }); }
+        catch (Exception ex) { Error(ex.Message); Post(new JsonObject { ["event"] = "portScanEnd", ["ip"] = ip, ["cancelled"] = true }); }
         finally { lock (_lock) { _scanCts = null; } cts.Dispose(); }
     }
 

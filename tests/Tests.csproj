@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../IPScanner/LocalServer.cs" Link="LocalServer.cs" />
+    <Compile Include="../IPScanner/Scanner.cs" Link="Scanner.cs" />
+    <Compile Include="../IPScanner/Oui.cs" Link="Oui.cs" />
+    <Compile Include="../IPScanner/Platform.cs" Link="Platform.cs" />
+    <Compile Include="../IPScanner/UpdateChecks.cs" Link="UpdateChecks.cs" />
+  </ItemGroup>
+</Project>

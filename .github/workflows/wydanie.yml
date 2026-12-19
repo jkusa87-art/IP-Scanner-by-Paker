@@ -1,88 +1,132 @@
-# Buduje i publikuje wydanie IP Scanner by Paker po wypchnięciu tagu, np.:
-#   git tag v0.1.0
-#   git push origin v0.1.0
-# Programy użytkowników (i Menedżer aplikacji Paker) same zauważą nową wersję.
-name: Wydanie
-
+name: Build and verify IP Scanner
 on:
   push:
     tags: ['v*']
-    branches: ['wydaj-*']
+    branches: ['test-*', 'wydaj-v*']
+  pull_request:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Znacznik wydania (np. v1.0.0); powstanie przy publikacji'
-        required: true
-
 permissions:
-  contents: write
-
+  contents: read
 jobs:
-  windows:
-    runs-on: windows-latest
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      release: ${{ steps.ver.outputs.release }}
     steps:
-      - name: Znacznik wydania
+      - uses: actions/checkout@v4
+      - id: ver
         shell: bash
         run: |
-          T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
-          echo "TAG=$T" >> "$GITHUB_ENV"
+          set -euo pipefail
+          v=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' IPScanner/IPScanner.csproj)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -F "!define VERSION \"$v\"" installer/ipscanner.nsi
+          publish=false
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_REF" == refs/heads/wydaj-v* ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$v" || "$GITHUB_REF_NAME" == "wydaj-v$v" ]]
+            publish=true
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "release=$publish" >> "$GITHUB_OUTPUT"
+  tests:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet run --project tests/Tests.csproj -c Release
       - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          for f in web/*.js; do node --input-type=module --check < "$f"; done
+          node --check scripts/fetch-oui.mjs
+      - name: Baza IEEE (z weryfikowanym wariantem awaryjnym)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! node scripts/fetch-oui.mjs; then
+            mkdir -p fallback
+            gh release download v0.3.4 --pattern IPScanner-0.3.4-przenosny.zip --dir fallback
+            echo '36420530 bytes: previous verified release'
+            echo '04e8d16021654fbaaaa375ab71fafe67164e424c9171d2e5bfa37cba5bc8bece  fallback/IPScanner-0.3.4-przenosny.zip' | sha256sum -c -
+            python scripts/fallback-oui.py fallback/IPScanner-0.3.4-przenosny.zip
+          fi
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: '22'
-
-      - name: Numer wersji z tagu
-        shell: bash
-        run: echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
-
-      - name: Lista producentów kart sieciowych (IEEE)
-        run: node scripts/fetch-oui.mjs
-
-      - name: Budowanie programu
-        run: dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true -p:Version=${{ env.VERSION }} -p:UpdateRepo=${{ github.repository }}
-
+          name: oui-data
+          path: |
+            IPScanner/oui.txt
+            IPScanner/oui-source.json
+          if-no-files-found: error
+  windows:
+    needs: [version, tests]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: dotnet run --project tests/Tests.csproj -c Release
+      - uses: actions/download-artifact@v4
+        with: { name: oui-data, path: IPScanner }
+      - run: dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true
       - name: Instalator (NSIS)
+        shell: pwsh
         run: |
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
-          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\ipscanner.nsi
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
+          node installer/generate-uninstall.cjs
+          if ($LASTEXITCODE -ne 0) { throw "manifest failed" }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$env:VERSION /DSRCDIR=..\publish installer\ipscanner.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
       - name: Wersja przenośna (ZIP)
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist\IPScanner | Out-Null
           Copy-Item -Recurse publish\* dist\IPScanner\
           Get-ChildItem dist\IPScanner -Filter *.pdb -Recurse | Remove-Item
           Copy-Item README.md, LICENSE.txt dist\IPScanner\
-          Compress-Archive -Path dist\IPScanner -DestinationPath IPScanner-${{ env.VERSION }}-przenosny.zip
-
-      # Stałe nazwy plików – działają z nimi linki „pobierz najnowszą” oraz Menedżer aplikacji Paker
-      - name: Opis wydania i stałe nazwy plików
+          Compress-Archive -Path dist\IPScanner -DestinationPath "IPScanner-$env:VERSION-przenosny.zip"
+          Copy-Item "installer\PakerIPScanner-Setup-$env:VERSION.exe" IPScanner-Windows.exe
+          Copy-Item IPScanner-Windows.exe "PakerIPScanner-Setup-$env:VERSION.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPScanner-Windows
+          path: |
+            IPScanner-Windows.exe
+            PakerIPScanner-Setup-*.exe
+            IPScanner-*-przenosny.zip
+          if-no-files-found: error
+  publish:
+    needs: [version, windows]
+    if: needs.version.outputs.release == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: IPScanner-Windows, path: dist }
+      - name: Publikuj komplet plików
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
         shell: bash
         run: |
-          cp "installer/PakerIPScanner-Setup-${VERSION}.exe" IPScanner-Windows.exe
-          B="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
-          {
-            echo "## Szybkie pobieranie / Quick download"
-            echo
-            echo "| Platforma / Platform | Pobierz / Download |"
-            echo "|---|---|"
-            echo "| 💻 **Windows** 10/11 | [IPScanner-Windows.exe]($B/IPScanner-Windows.exe) |"
-            echo
-            echo "Wersja przenośna (ZIP) jest niżej w sekcji Assets."
-            echo
-          } > release-body.md
-
-      - name: Publikacja wydania
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.TAG }}
-          name: IP Scanner by Paker ${{ env.VERSION }}
-          body_path: release-body.md
-          generate_release_notes: true
-          files: |
-            IPScanner-Windows.exe
-            installer/PakerIPScanner-Setup-${{ env.VERSION }}.exe
-            IPScanner-${{ env.VERSION }}-przenosny.zip
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Wydanie istnieje'; exit 1; fi
+          previous=$(gh release view --json tagName --jq .tagName)
+          [[ "$previous" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(printf '%s\n' "${previous#v}" "$VERSION" | sort -V | tail -1)" == "$VERSION" && "$previous" != "$tag" ]]
+          existing=$(git ls-remote origin "refs/tags/$tag^{}" | cut -f1)
+          if [[ -z "$existing" ]]; then existing=$(git ls-remote origin "refs/tags/$tag" | cut -f1); fi
+          [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
+          (cd dist && sha256sum IPScanner-Windows.exe "PakerIPScanner-Setup-$VERSION.exe" "IPScanner-$VERSION-przenosny.zip" > SHA256SUMS.txt)
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "IP Scanner by Paker $tag" --notes-file RELEASE.md dist/*
+          gh release edit "$tag" --draft=false --latest

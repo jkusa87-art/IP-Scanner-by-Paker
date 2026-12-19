@@ -97,7 +97,7 @@
     e.preventDefault();
     e.stopPropagation();
     if (tauri) tauri.core.invoke('open_url', { url: bar.href });
-    else hostSend(JSON.stringify({ cmd: 'link', url: bar.href }));
+    else hostSend(JSON.stringify({ cmd: 'link', url: bar.href, token: location.pathname.split('/')[1] }));
   });
 
   /* kolory bierzemy ze strony, więc pasek pasuje do motywu jasnego i ciemnego */
