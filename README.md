@@ -37,7 +37,7 @@ makensis /DVERSION=0.3.6 /DSRCDIR=..\publish installer\ipscanner.nsi
 - Porty TCP wskazują możliwość połączenia, nie potwierdzają rodzaju usługi. Globalnie maksymalnie 64 aktywne próby TCP, do 65 536 adresów i 1 000 000 kombinacji adres/port w jednym skanie sieci. Pełny zakres 1–65535 jednego urządzenia pozostaje możliwy.
 - Instalator i Menedżer zachowują nazwę `IPScanner-Windows.exe`. Wbudowany aktualizator wymaga SHA-256 podanego przez GitHub oraz zgodnej długości i wersji pliku. Jest to kontrola integralności, nie niezależny podpis Authenticode. Gdy nie ma skrótu, można otworzyć stronę wydania zamiast automatycznej instalacji. Zamknij program przed ręczną instalacją/deinstalacją.
 - Testy: `dotnet run --project tests/Tests.csproj -c Release`. Testy uruchamiają wyłącznie lokalny serwer oraz połączenie TCP loopback.
-- Rejestr IEEE MA-L jest pobierany przy budowaniu; nie jest to pełna baza wszystkich rozmiarów przydziałów MAC. W pakiecie `oui-source.json` opisuje źródło, datę, liczbę rekordów i SHA-256 pobranego CSV.
+- Rejestr IEEE MA-L jest pobierany przy budowaniu; nie jest to pełna baza wszystkich rozmiarów przydziałów MAC. W pakiecie `oui-source.json` opisuje źródło, datę pobrania (jeżeli znana), liczbę rekordów i SHA-256 danych. Jeśli IEEE jest niedostępne, CI używa bazy z wersji 0.3.4 po zweryfikowaniu SHA-256 poprzedniego ZIP; metadane jawnie oznaczają starsze dane.
 
 ## Prywatność
 

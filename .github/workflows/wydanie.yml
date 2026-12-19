@@ -42,6 +42,25 @@ jobs:
       - run: |
           for f in web/*.js; do node --input-type=module --check < "$f"; done
           node --check scripts/fetch-oui.mjs
+      - name: Baza IEEE (z weryfikowanym wariantem awaryjnym)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! node scripts/fetch-oui.mjs; then
+            mkdir -p fallback
+            gh release download v0.3.4 --pattern IPScanner-0.3.4-przenosny.zip --dir fallback
+            echo '36420530 bytes: previous verified release'
+            echo '04e8d16021654fbaaaa375ab71fafe67164e424c9171d2e5bfa37cba5bc8bece  fallback/IPScanner-0.3.4-przenosny.zip' | sha256sum -c -
+            python scripts/fallback-oui.py fallback/IPScanner-0.3.4-przenosny.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oui-data
+          path: |
+            IPScanner/oui.txt
+            IPScanner/oui-source.json
+          if-no-files-found: error
   windows:
     needs: [version, tests]
     runs-on: windows-latest
@@ -54,7 +73,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: dotnet run --project tests/Tests.csproj -c Release
-      - run: node scripts/fetch-oui.mjs
+      - uses: actions/download-artifact@v4
+        with: { name: oui-data, path: IPScanner }
       - run: dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true
       - name: Instalator (NSIS)
         shell: pwsh
