@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PakerIPScanner</RootNamespace>
     <AssemblyName>PakerIPScanner</AssemblyName>
-    <Version>0.3.5</Version>
+    <Version>0.3.6</Version>
     <Product>IP Scanner by Paker</Product>
     <Company>Paker</Company>
     <Description>IP Scanner by Paker – darmowy skaner sieci lokalnej</Description>
@@ -31,6 +31,7 @@
     <Content Include="..\web\**\*" Exclude="..\web\_*" LinkBase="web" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ipscanner.ico;ipscanner.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- lista producentów kart sieciowych (pobierana przez scripts/fetch-oui.mjs; bez niej kolumna „Producent” jest pusta) -->
+    <Content Include="oui-source.json" Condition="Exists('oui-source.json')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="oui.txt" Condition="Exists('oui.txt')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

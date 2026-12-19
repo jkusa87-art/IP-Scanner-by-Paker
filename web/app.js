@@ -243,7 +243,7 @@ host.on("portScanEnd", m => {
   portScanning = false; stopping = false;
   $("progress").hidden = true;
   const h = hosts.get(m.ip);
-  if (h && !m.cancelled) { h.ports = m.ports; }
+  if (h && !m.cancelled && Array.isArray(m.ports)) { h.ports = m.ports; }
   renderScanButton(); renderRows();
 });
 
@@ -590,7 +590,7 @@ $("aboutSite").addEventListener("click", e => { e.preventDefault(); host.send({ 
 // Nazwy urządzeń pochodzą z sieci, więc komórki zaczynające się od = + - @ są zabezpieczone przed wykonaniem jako formuła w Excelu.
 function csvCell(v) {
   let s = String(v ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s)) s = "'" + s;
   return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCsv() {
@@ -620,8 +620,13 @@ host.on("update", m => {
 });
 host.on("upToDate", m => toast(T.upToDate(m.version)));
 host.on("updateFailed", () => toast(T.updateFailed, 4000));
-host.on("updateProgress", m => { $("banner").hidden = false; $("banner").innerHTML = `<span>${esc(T.updating(m.percent))}</span>`; });
-host.on("updateError", m => toast(m.message, 6000));
+host.on("updateProgress", m => {
+  const b = $("banner"); b.hidden = false; b.innerHTML = `<span>${esc(T.updating(m.percent))}</span>`;
+  const cancel = document.createElement("button"); cancel.textContent = T.stop;
+  cancel.addEventListener("click", () => { cancel.disabled = true; host.send({ cmd: "cancelUpdate" }); });
+  b.appendChild(cancel);
+});
+host.on("updateError", m => { $("banner").hidden = true; toast(m.message, 6000); });
 host.on("updateCancelled", () => { $("banner").hidden = true; });
 
 // ───────────── start ─────────────

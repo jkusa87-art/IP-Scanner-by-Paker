@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "IP Scanner by Paker"
 !define EXE "PakerIPScanner.exe"
 !ifndef VERSION
-  !define VERSION "0.3.5"
+  !define VERSION "0.3.6"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
@@ -32,6 +32,9 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "StrFunc.nsh"
+${StrStr}
+${UnStrStr}
 
 !define MUI_ICON "ipscanner.ico"
 !define MUI_UNICON "ipscanner.ico"
@@ -235,17 +238,31 @@ FunctionEnd
 Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
-  ; zamknij działającą wersję (aktualizacja)
-  nsExec::Exec 'taskkill /im ${EXE} /f'
-  Sleep 400
+  ; Aktualizator zamyka okno po starcie instalatora. Czekaj maksymalnie 15 s, nigdy nie zabijaj procesu.
+  StrCpy $3 0
+  wait_app:
+  nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /FO CSV /NH'
+  Pop $0
+  Pop $1
+  ${StrStr} $2 $1 "${EXE}"
+  ${If} $0 != "0"
+  ${OrIf} $2 != ""
+    IntOp $3 $3 + 1
+    ${If} $3 < 15
+      Sleep 1000
+      Goto wait_app
+    ${EndIf}
+    IfSilent +2
+    MessageBox MB_ICONSTOP "Close IP Scanner / Zamknij IP Scanner."
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
   ; folder instalacji zawsze kończy się na „IP Scanner by Paker” – odinstalowanie nie usunie cudzych plików
   ${GetFileName} "$INSTDIR" $0
   ${If} $0 != "IP Scanner by Paker"
     StrCpy $INSTDIR "$INSTDIR\IP Scanner by Paker"
   ${EndIf}
   SetOutPath "$INSTDIR"
-  ; stary interfejs usuwany, by nie zostały nieużywane pliki po aktualizacji
-  RMDir /r "$INSTDIR\web"
   File /r /x "*.pdb" "${SRCDIR}\*.*"
   File "license.txt"
   WriteUninstaller "$INSTDIR\Odinstaluj.exe"
@@ -294,19 +311,24 @@ FunctionEnd
 
 Section "Uninstall"
   SetShellVarContext all
-  nsExec::Exec 'taskkill /im ${EXE} /f'
-  Sleep 300
+  nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /FO CSV /NH'
+  Pop $0
+  Pop $1
+  ${UnStrStr} $2 $1 "${EXE}"
+  ${If} $0 != "0"
+  ${OrIf} $2 != ""
+    IfSilent +2
+    MessageBox MB_ICONSTOP "Close IP Scanner / Zamknij IP Scanner."
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\IPScanner"
   Delete "$SMPROGRAMS\IP Scanner by Paker.lnk"
-  ${un.GetFileName} "$INSTDIR" $0
-  ${If} $0 == "IP Scanner by Paker"
-    RMDir /r "$INSTDIR"
-  ${Else}
-    Delete "$INSTDIR\${EXE}"
-    Delete "$INSTDIR\Odinstaluj.exe"
-    RMDir "$INSTDIR"
-  ${EndIf}
+  !include "uninstall-files.nsh"
+  Delete "$INSTDIR\license.txt"
+  Delete "$INSTDIR\Odinstaluj.exe"
+  RMDir "$INSTDIR"
   DeleteRegKey HKLM "${UNINSTKEY}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd

@@ -1,29 +1,27 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace PakerIPScanner;
 
-/// <summary>
-/// Mały serwer HTTP tylko dla 127.0.0.1: podaje interfejs (folder web).
-/// Adres zawiera losowy klucz, więc inne programy i strony internetowe nie mają do niego dostępu.
-/// </summary>
+/// <summary>Ograniczony serwer plików UI na loopback; klucz każdej sesji jest również wymagany przez most aplikacji.</summary>
 internal sealed class LocalServer : IDisposable
 {
     private readonly TcpListener _listener;
-    private readonly string _root;
-    private readonly string _token = Guid.NewGuid().ToString("N");
+    private readonly string _root, _authority;
     private readonly CancellationTokenSource _cts = new();
-
+    private readonly SemaphoreSlim _slots = new(32);
+    internal string Token { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
     public string BaseUrl { get; }
 
     public LocalServer(string webRoot)
     {
-        _root = Path.GetFullPath(webRoot);
+        _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRoot));
         _listener = new TcpListener(IPAddress.Loopback, 0);
-        _listener.Start();
-        int port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        BaseUrl = $"http://127.0.0.1:{port}/{_token}/";
+        _listener.Start(32);
+        _authority = $"127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}";
+        BaseUrl = $"http://{_authority}/{Token}/";
         _ = AcceptLoop();
     }
 
@@ -31,116 +29,101 @@ internal sealed class LocalServer : IDisposable
     {
         while (!_cts.IsCancellationRequested)
         {
-            TcpClient client;
-            try { client = await _listener.AcceptTcpClientAsync(_cts.Token); }
+            try
+            {
+                var client = await _listener.AcceptTcpClientAsync(_cts.Token);
+                if (!_slots.Wait(0)) { client.Dispose(); continue; }
+                _ = Handle(client);
+            }
             catch { break; }
-            _ = Task.Run(() => Handle(client));
         }
     }
 
     private async Task Handle(TcpClient client)
     {
-        using var _ = client;
+        using var connection = client;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        var ct = timeout.Token;
         try
         {
             client.NoDelay = true;
             var stream = client.GetStream();
-            while (true)
-            {
-                string? request = await ReadHeaders(stream);
-                if (request == null) return;
-                var firstLine = request.Split("\r\n")[0].Split(' ');
-                if (firstLine.Length < 2) return;
-                string method = firstLine[0], target = firstLine[1];
-                bool keepAlive = !request.Contains("Connection: close", StringComparison.OrdinalIgnoreCase);
-                await Respond(stream, method, target, keepAlive);
-                if (!keepAlive) return;
-            }
+            string? request = await ReadHeaders(stream, ct);
+            if (request == null) return;
+            var lines = request.Split("\r\n");
+            var first = lines[0].Split(' ');
+            var hosts = lines.Skip(1).Where(l => l.StartsWith("Host:", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (first.Length != 3 || (first[0] != "GET" && first[0] != "HEAD") || first[2] != "HTTP/1.1" ||
+                hosts.Length != 1 || hosts[0][5..].Trim() != _authority ||
+                lines.Any(l => l.StartsWith("Transfer-Encoding:", StringComparison.OrdinalIgnoreCase) ||
+                               l.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) && l[15..].Trim() != "0"))
+            { await Send(stream, 404, "text/plain", Array.Empty<byte>(), false, ct); return; }
+            var file = Resolve(first[1]);
+            if (file == null) { await Send(stream, 404, "text/plain", Array.Empty<byte>(), first[0] == "HEAD", ct); return; }
+            var info = new FileInfo(file);
+            if (info.Length > 16 * 1024 * 1024) return;
+            await Send(stream, 200, Mime(info.Extension)!, await File.ReadAllBytesAsync(file, ct), first[0] == "HEAD", ct);
         }
-        catch { /* połączenie zamknięte */ }
+        catch { /* błędne lub zamknięte połączenie */ }
+        finally { _slots.Release(); }
     }
 
-    private static async Task<string?> ReadHeaders(NetworkStream stream)
+    private static async Task<string?> ReadHeaders(NetworkStream stream, CancellationToken ct)
     {
         var buf = new List<byte>(1024);
-        var one = new byte[1];
-        while (buf.Count < 32768)
+        var chunk = new byte[2048];
+        while (buf.Count < 16384)
         {
-            int n = await stream.ReadAsync(one);
+            int n = await stream.ReadAsync(chunk.AsMemory(), ct);
             if (n == 0) return null;
-            buf.Add(one[0]);
-            int c = buf.Count;
-            if (c >= 4 && buf[c - 4] == '\r' && buf[c - 3] == '\n' && buf[c - 2] == '\r' && buf[c - 1] == '\n')
-                return Encoding.ASCII.GetString(buf.ToArray());
+            for (int i = 0; i < n; i++)
+            {
+                if (buf.Count >= 16384) return null;
+                buf.Add(chunk[i]);
+                int c = buf.Count;
+                if (c >= 4 && buf[c-4] == 13 && buf[c-3] == 10 && buf[c-2] == 13 && buf[c-1] == 10) return Encoding.ASCII.GetString(buf.ToArray());
+            }
         }
         return null;
     }
 
-    private async Task Respond(NetworkStream s, string method, string target, bool keepAlive)
+    private string? Resolve(string target)
     {
+        string prefix = "/" + Token + "/";
         string path = target.Split('?', '#')[0];
-        string prefix = "/" + _token + "/";
-        if (method != "GET" && method != "HEAD" || !path.StartsWith(prefix))
-        {
-            await Send(s, 404, "text/plain", Encoding.UTF8.GetBytes("Not found"), keepAlive, method == "HEAD");
-            return;
-        }
+        if (!path.StartsWith(prefix, StringComparison.Ordinal)) return null;
         string rel = Uri.UnescapeDataString(path[prefix.Length..]);
-        string? file = null;
-        string mime;
         if (rel.Length == 0) rel = "index.html";
-        string full = Path.GetFullPath(Path.Combine(_root, rel.Replace('/', Path.DirectorySeparatorChar)));
-        if (full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) file = full;
-        mime = Mime(Path.GetExtension(full));
-        if (file == null || !File.Exists(file))
+        // Ścieżki UI są zwykłymi nazwami ASCII, bez kodów dysków, ADS, symlinków i segmentów nadrzędnych.
+        var parts = rel.Split('/');
+        if (parts.Any(p => p.Length == 0 || p is "." or ".." || p.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.'))) return null;
+        string full = _root;
+        foreach (var part in parts)
         {
-            await Send(s, 404, "text/plain", Encoding.UTF8.GetBytes("Not found"), keepAlive, method == "HEAD");
-            return;
+            full = Path.Combine(full, part);
+            if (!File.Exists(full) && !Directory.Exists(full)) return null;
+            if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) return null;
         }
-        byte[] data;
-        try { data = await File.ReadAllBytesAsync(file); }
-        catch (Exception ex)
-        {
-            await Send(s, 500, "text/plain", Encoding.UTF8.GetBytes(ex.Message), keepAlive, method == "HEAD");
-            return;
-        }
-        await Send(s, 200, mime, data, keepAlive, method == "HEAD");
+        return File.Exists(full) && Mime(Path.GetExtension(full)) != null ? full : null;
     }
 
-    private static async Task Send(NetworkStream s, int code, string mime, byte[] body, bool keepAlive, bool headOnly)
+    private static async Task Send(NetworkStream s, int code, string mime, byte[] body, bool headOnly, CancellationToken ct)
     {
-        string status = code switch { 200 => "OK", 404 => "Not Found", _ => "Error" };
-        string head = $"HTTP/1.1 {code} {status}\r\n" +
-                      $"Content-Type: {mime}\r\n" +
-                      $"Content-Length: {body.Length}\r\n" +
-                      "Cache-Control: no-store\r\n" +
-                      "X-Content-Type-Options: nosniff\r\n" +
-                      (keepAlive ? "Connection: keep-alive\r\n" : "Connection: close\r\n") +
-                      "\r\n";
-        await s.WriteAsync(Encoding.ASCII.GetBytes(head));
-        if (!headOnly) await s.WriteAsync(body);
-        await s.FlushAsync();
+        string head = $"HTTP/1.1 {code} {(code == 200 ? "OK" : "Not Found")}\r\nContent-Type: {mime}\r\nContent-Length: {body.Length}\r\n" +
+            "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n" +
+            "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://jkusa87-art.github.io; connect-src 'self' https://jkusa87-art.github.io; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n" +
+            "Connection: close\r\n\r\n";
+        await s.WriteAsync(Encoding.ASCII.GetBytes(head), ct);
+        if (!headOnly) await s.WriteAsync(body, ct);
     }
 
-    private static string Mime(string ext) => ext.ToLowerInvariant() switch
+    private static string? Mime(string ext) => ext.ToLowerInvariant() switch
     {
-        ".html" => "text/html; charset=utf-8",
-        ".js" or ".mjs" => "text/javascript; charset=utf-8",
-        ".css" => "text/css; charset=utf-8",
-        ".json" => "application/json; charset=utf-8",
-        ".ftl" => "text/plain; charset=utf-8",
-        ".svg" => "image/svg+xml",
-        ".webp" => "image/webp",
-        ".png" => "image/png",
-        ".wasm" => "application/wasm",
-        ".ttf" => "font/ttf",
-        ".otf" => "font/otf",
-        _ => "application/octet-stream",
+        ".html" => "text/html; charset=utf-8", ".js" or ".mjs" => "text/javascript; charset=utf-8",
+        ".css" => "text/css; charset=utf-8", ".json" => "application/json; charset=utf-8", ".svg" => "image/svg+xml",
+        ".webp" => "image/webp", ".png" => "image/png", ".ttf" => "font/ttf", ".otf" => "font/otf", _ => null
     };
 
-    public void Dispose()
-    {
-        _cts.Cancel();
-        try { _listener.Stop(); } catch { }
-    }
+    public void Dispose() { _cts.Cancel(); try { _listener.Stop(); } catch { } }
 }

@@ -5,3 +5,6 @@ dist/
 installer/*.exe
 IPScanner/oui.txt
 __pycache__/
+
+installer/uninstall-files.nsh
+IPScanner/oui-source.json
