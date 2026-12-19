@@ -53,9 +53,11 @@ internal sealed class ScannerWindow
     {
         _win.Load(_server.BaseUrl + "index.html");
         _win.WaitForClose();
-        _scanCts?.Cancel(); Updater.Cancel();
+        CancelScan(); Updater.Cancel();
         _server.Dispose();
     }
+
+    private void CancelScan() { lock (_lock) _scanCts?.Cancel(); }
 
     private bool OnClosing()
     {
@@ -65,7 +67,7 @@ internal sealed class ScannerWindow
             AppSettings.SaveWindow(s.Width, s.Height, _win.Maximized);
         }
         catch { }
-        _scanCts?.Cancel();
+        CancelScan();
         return false;
     }
 
@@ -98,7 +100,7 @@ internal sealed class ScannerWindow
                 case "lang": Lang.Set((string?)m["lang"] ?? ""); if (m["title"] is JsonNode tn) _win.SetTitle((string?)tn ?? "IP Scanner by Paker"); break;
                 case "ready": SendInfo(); _ = Updater.CheckAsync(Post, false); break;
                 case "scan": StartScan(m); break;
-                case "stop": _scanCts?.Cancel(); break;
+                case "stop": CancelScan(); break;
                 case "portscan": _ = PortScan(m); break;
                 case "action": DoAction(m); break;
                 case "wake": _ = Wake(m); break;
