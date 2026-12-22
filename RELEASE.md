@@ -1,5 +1,5 @@
-## 0.3.8
+## 0.3.9
 
-Dezinstalator usuwa skróty programu z pulpitu i menu Start, a obce zostawia. Linki i dolny pasek prowadzą na pakersoft.com. Lista programów na pasku znów się odświeża.
+Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
 
-The uninstaller removes the program’s shortcuts from the desktop and Start menu and leaves others alone. Links and the bottom bar point to pakersoft.com. The program list in the bar refreshes again.
+The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
