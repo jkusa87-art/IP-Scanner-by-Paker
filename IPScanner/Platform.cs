@@ -19,7 +19,7 @@ internal static class Platform
     public static void OpenExternalLink(string url)
     {
         if (Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == "https" && u.IsDefaultPort && u.UserInfo.Length == 0 &&
-            (u.Host == "jkusa87-art.github.io" || u.Host == "github.com" && u.AbsolutePath.StartsWith("/jkusa87-art/", StringComparison.Ordinal))) OpenUrl(u.AbsoluteUri);
+            (u.Host == "pakersoft.com" || u.Host == "jkusa87-art.github.io" || u.Host == "github.com" && u.AbsolutePath.StartsWith("/jkusa87-art/", StringComparison.Ordinal))) OpenUrl(u.AbsoluteUri);
     }
 
     public static void OpenUrl(string url)
