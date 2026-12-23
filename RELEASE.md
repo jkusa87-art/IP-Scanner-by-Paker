@@ -1,5 +1,5 @@
-## 0.3.9
+## 0.3.10
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+**Jeden folder na pliki.** Program domyślnie zapisuje w `Pobrane/Paker/Skaner IP`. Inny folder wybierzesz w ustawieniach. Pliki zapisane wcześniej zostają tam, gdzie są.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+**One folder for your files.** The program saves to `Downloads/Paker/IP Scanner` by default. You can choose another folder in the settings. Files saved earlier stay where they are.

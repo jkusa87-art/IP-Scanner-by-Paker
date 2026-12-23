@@ -11,6 +11,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        PakerFolder.Init("Skaner IP", "IP Scanner", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         new ScannerWindow().Run();
     }
 }
@@ -109,6 +110,7 @@ internal sealed class ScannerWindow
                 case "setting": if (m["key"] != null && m["value"] != null) AppSettings.SetString(((string?)m["key"])!, ((string?)m["value"])!); break;
                 case "alias": Devices.SetAlias(((string?)m["key"]) ?? "", ((string?)m["name"]) ?? ""); break;
                 case "approve": Approve(m); break;
+                case "pakerFolder": _ = SaveFolder(m); break;
                 case "link": Platform.OpenExternalLink((string?)m["url"] ?? ""); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Post, true); break;
                 case "installUpdate": _ = InstallUpdate(); break;
@@ -338,10 +340,29 @@ internal sealed class ScannerWindow
         Post(new JsonObject { ["event"] = "approved", ["macs"] = new JsonArray(macs.Select(x => (JsonNode)x).ToArray()) });
     }
 
+    /// <summary>Folder zapisu z okna ustawień: odczyt, zmiana, powrót do domyślnego i otwarcie.</summary>
+    private async Task SaveFolder(JsonObject m)
+    {
+        string act = (string?)m["act"] ?? "";
+        try
+        {
+            if (act == "pick")
+            {
+                var d = (await _win.ShowOpenFolderAsync(Lang.T("Folder zapisu", "Save folder"), PakerFolder.Ready(), false))?.FirstOrDefault();
+                if (!string.IsNullOrEmpty(d)) PakerFolder.Choose(d);
+            }
+            else if (act == "reset") PakerFolder.Choose("");
+            else if (act == "open") Platform.OpenFolder(PakerFolder.Ready());
+        }
+        catch (Exception ex) { _win.Invoke(() => Error(ex.Message)); }
+        string dir = PakerFolder.Current; bool standard = PakerFolder.IsStandard; int id = (int?)m["id"] ?? 0;
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "pakerFolder", ["id"] = id, ["dir"] = dir, ["standard"] = standard }));
+    }
+
     private async Task Export(JsonObject m)
     {
         string csv = (string?)m["csv"] ?? "";
-        string suggested = Path.Combine(AppSettings.LastFolder, $"skan-sieci-{DateTime.Now:yyyy-MM-dd-HHmm}.csv");
+        string suggested = Path.Combine(PakerFolder.Ready(), $"skan-sieci-{DateTime.Now:yyyy-MM-dd-HHmm}.csv");
         string? path = await _win.ShowSaveFileAsync(Lang.T("Zapisz wyniki skanowania", "Save scan results"), suggested,
             new[] { (Lang.T("Plik CSV (Excel)", "CSV file (Excel)"), new[] { "*.csv" }) });
         if (string.IsNullOrEmpty(path)) return;
@@ -349,7 +370,6 @@ internal sealed class ScannerWindow
         try
         {
             await File.WriteAllTextAsync(path, csv, new UTF8Encoding(true)); // z BOM – Excel poprawnie czyta polskie znaki
-            AppSettings.LastFolder = Path.GetDirectoryName(path) ?? AppSettings.LastFolder;
             Post(new JsonObject { ["event"] = "exported", ["name"] = Path.GetFileName(path) });
         }
         catch (Exception ex) { Error(ex.Message); }

@@ -9,6 +9,11 @@ namespace PakerIPScanner;
 /// <summary>Rzeczy zależne od systemu: otwieranie linków i programów.</summary>
 internal static class Platform
 {
+    public static void OpenFolder(string dir)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true }); } catch { }
+    }
+
     /// <summary>Zwraca adres IPv4 w postaci kanonicznej albo null – wszystko, co trafia do poleceń systemu, przechodzi tędy.</summary>
     public static string? CleanIp(string? s)
     {
