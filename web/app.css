@@ -95,6 +95,8 @@ th:nth-child(1) { width: 17%; } th:nth-child(2) { width: 14%; } th:nth-child(3) 
 th:nth-child(4) { width: 20%; } th:nth-child(5) { width: 22%; } th:nth-child(6) { width: 10%; }
 tbody td { overflow: hidden; text-overflow: ellipsis; }
 tbody td:nth-child(5) { overflow: visible; white-space: normal; }
+/* telefon: zakres i „Skanuj” w pierwszym rzędzie pod nazwą, szukanie niżej – nic nie chowa się pod ikonami */
+@media (max-width: 700px) { #topbar { flex-wrap: wrap; } #topbar .logo { margin-right: 100%; } #topbar .rangebox { flex: 1 1 150px; min-width: 0; } #topbar .rangebox input { width: 100%; min-width: 0; } #topbar .grow { display: none; } #topbar .search { flex: 1 1 120px; } #topbar .search input { width: 100%; } }
 @media (max-width: 1000px) { th:nth-child(4), td:nth-child(4) { display: none; } th:nth-child(5) { width: 30%; } }
 thead th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--border); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; z-index: 2; }
 thead th:hover { color: var(--text); }
