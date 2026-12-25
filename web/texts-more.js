@@ -5,6 +5,7 @@ export const LANG_NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Fra
 export function moreTexts(listIps) {
   return {
     de: {
+      howTo: "So funktioniert es", howOffline: "Für die Anleitung wird eine Internetverbindung benötigt.",
       appShort: "IP-Scanner", language: "Sprache",
       scan: "Scannen", stop: "Stopp", stopping: "Wird gestoppt…",
       portsQuick: "Häufige Ports", portsNone: "Ohne Ports (schnell)", portsTop: "Erweitert (ca. 90 Ports)", portsCustom: "Eigene Ports…",
@@ -38,6 +39,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / Access Point", camera: "Kamera", printer: "Drucker", nas: "Server / NAS", pc: "Computer", tv: "Fernseher / Multimedia", iot: "Smart-Gerät / IoT", phone: "Handy / Tablet (zufällige Adresse)", unknown: "Unbekannter Typ" },
     },
     fr: {
+      howTo: "Comment ça marche", howOffline: "Une connexion Internet est nécessaire pour voir le guide.",
       appShort: "Scanner IP", language: "Langue",
       scan: "Analyser", stop: "Arrêter", stopping: "Arrêt…",
       portsQuick: "Ports courants", portsNone: "Sans ports (rapide)", portsTop: "Étendu (env. 90 ports)", portsCustom: "Ports personnalisés…",
@@ -71,6 +73,7 @@ export function moreTexts(listIps) {
       types: { router: "Routeur / point d’accès", camera: "Caméra", printer: "Imprimante", nas: "Serveur / NAS", pc: "Ordinateur", tv: "Téléviseur / multimédia", iot: "Objet connecté / IoT", phone: "Téléphone / tablette (adresse aléatoire)", unknown: "Type inconnu" },
     },
     es: {
+      howTo: "Cómo funciona", howOffline: "Necesitas conexión a Internet para ver la guía.",
       appShort: "Escáner IP", language: "Idioma",
       scan: "Escanear", stop: "Detener", stopping: "Deteniendo…",
       portsQuick: "Puertos comunes", portsNone: "Sin puertos (rápido)", portsTop: "Ampliado (unos 90 puertos)", portsCustom: "Puertos propios…",
@@ -104,6 +107,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / punto de acceso", camera: "Cámara", printer: "Impresora", nas: "Servidor / NAS", pc: "Ordenador", tv: "Televisor / multimedia", iot: "Dispositivo inteligente / IoT", phone: "Móvil / tableta (dirección aleatoria)", unknown: "Tipo desconocido" },
     },
     it: {
+      howTo: "Come funziona", howOffline: "Per vedere la guida serve una connessione a Internet.",
       appShort: "Scanner IP", language: "Lingua",
       scan: "Scansiona", stop: "Ferma", stopping: "Arresto…",
       portsQuick: "Porte comuni", portsNone: "Senza porte (veloce)", portsTop: "Estesa (circa 90 porte)", portsCustom: "Porte personalizzate…",
@@ -137,6 +141,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / access point", camera: "Telecamera", printer: "Stampante", nas: "Server / NAS", pc: "Computer", tv: "TV / multimedia", iot: "Dispositivo smart / IoT", phone: "Telefono / tablet (indirizzo casuale)", unknown: "Tipo sconosciuto" },
     },
     pt: {
+      howTo: "Como funciona", howOffline: "É preciso internet para ver o guia.",
       appShort: "Scanner de IP", language: "Idioma",
       scan: "Varrer", stop: "Parar", stopping: "Parando…",
       portsQuick: "Portas comuns", portsNone: "Sem portas (rápido)", portsTop: "Ampliado (cerca de 90 portas)", portsCustom: "Portas personalizadas…",
@@ -170,6 +175,7 @@ export function moreTexts(listIps) {
       types: { router: "Roteador / ponto de acesso", camera: "Câmera", printer: "Impressora", nas: "Servidor / NAS", pc: "Computador", tv: "TV / multimídia", iot: "Dispositivo inteligente / IoT", phone: "Celular / tablet (endereço aleatório)", unknown: "Tipo desconhecido" },
     },
     nl: {
+      howTo: "Zo werkt het", howOffline: "Voor de uitleg is een internetverbinding nodig.",
       appShort: "IP-scanner", language: "Taal",
       scan: "Scannen", stop: "Stoppen", stopping: "Stoppen…",
       portsQuick: "Veelgebruikte poorten", portsNone: "Zonder poorten (snel)", portsTop: "Uitgebreid (ca. 90 poorten)", portsCustom: "Eigen poorten…",
@@ -203,6 +209,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / accesspoint", camera: "Camera", printer: "Printer", nas: "Server / NAS", pc: "Computer", tv: "Tv / multimedia", iot: "Slim apparaat / IoT", phone: "Telefoon / tablet (willekeurig adres)", unknown: "Onbekend type" },
     },
     cs: {
+      howTo: "Jak to funguje", howOffline: "K zobrazení návodu je potřeba internet.",
       appShort: "Skener IP", language: "Jazyk",
       scan: "Skenovat", stop: "Zastavit", stopping: "Zastavuji…",
       portsQuick: "Běžné porty", portsNone: "Bez portů (rychle)", portsTop: "Rozšířené (asi 90 portů)", portsCustom: "Vlastní porty…",
@@ -236,6 +243,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / přístupový bod", camera: "Kamera", printer: "Tiskárna", nas: "Server / NAS", pc: "Počítač", tv: "Televize / multimédia", iot: "Chytré zařízení / IoT", phone: "Telefon / tablet (náhodná adresa)", unknown: "Neznámý typ" },
     },
     sk: {
+      howTo: "Ako to funguje", howOffline: "Na zobrazenie návodu je potrebný internet.",
       appShort: "Skener IP", language: "Jazyk",
       scan: "Skenovať", stop: "Zastaviť", stopping: "Zastavujem…",
       portsQuick: "Bežné porty", portsNone: "Bez portov (rýchlo)", portsTop: "Rozšírené (asi 90 portov)", portsCustom: "Vlastné porty…",
@@ -269,6 +277,7 @@ export function moreTexts(listIps) {
       types: { router: "Router / prístupový bod", camera: "Kamera", printer: "Tlačiareň", nas: "Server / NAS", pc: "Počítač", tv: "Televízor / multimédiá", iot: "Inteligentné zariadenie / IoT", phone: "Telefón / tablet (náhodná adresa)", unknown: "Neznámy typ" },
     },
     uk: {
+      howTo: "Як це працює", howOffline: "Для перегляду інструкції потрібен інтернет.",
       appShort: "Сканер IP", language: "Мова",
       scan: "Сканувати", stop: "Зупинити", stopping: "Зупинення…",
       portsQuick: "Поширені порти", portsNone: "Без портів (швидко)", portsTop: "Розширено (близько 90 портів)", portsCustom: "Власні порти…",
@@ -302,6 +311,7 @@ export function moreTexts(listIps) {
       types: { router: "Роутер / точка доступу", camera: "Камера", printer: "Принтер", nas: "Сервер / NAS", pc: "Комп’ютер", tv: "Телевізор / мультимедіа", iot: "Розумний пристрій / IoT", phone: "Телефон / планшет (випадкова адреса)", unknown: "Невідомий тип" },
     },
     ru: {
+      howTo: "Как это работает", howOffline: "Для просмотра инструкции нужен интернет.",
       appShort: "Сканер IP", language: "Язык",
       scan: "Сканировать", stop: "Остановить", stopping: "Остановка…",
       portsQuick: "Популярные порты", portsNone: "Без портов (быстро)", portsTop: "Расширенный (около 90 портов)", portsCustom: "Свои порты…",
@@ -335,6 +345,7 @@ export function moreTexts(listIps) {
       types: { router: "Роутер / точка доступа", camera: "Камера", printer: "Принтер", nas: "Сервер / NAS", pc: "Компьютер", tv: "Телевизор / мультимедиа", iot: "Умное устройство / IoT", phone: "Телефон / планшет (случайный адрес)", unknown: "Неизвестный тип" },
     },
     tr: {
+      howTo: "Nasıl çalışır", howOffline: "Kılavuzu görmek için internet gerekir.",
       appShort: "IP Tarayıcı", language: "Dil",
       scan: "Tara", stop: "Durdur", stopping: "Durduruluyor…",
       portsQuick: "Yaygın portlar", portsNone: "Portsuz (hızlı)", portsTop: "Genişletilmiş (yaklaşık 90 port)", portsCustom: "Özel portlar…",
@@ -368,6 +379,7 @@ export function moreTexts(listIps) {
       types: { router: "Modem / erişim noktası", camera: "Kamera", printer: "Yazıcı", nas: "Sunucu / NAS", pc: "Bilgisayar", tv: "Televizyon / multimedya", iot: "Akıllı cihaz / IoT", phone: "Telefon / tablet (rastgele adres)", unknown: "Bilinmeyen tür" },
     },
     zh: {
+      howTo: "使用方法", howOffline: "查看指南需要联网。",
       appShort: "IP 扫描器", language: "语言",
       scan: "扫描", stop: "停止", stopping: "正在停止…",
       portsQuick: "常用端口", portsNone: "不扫端口(快速)", portsTop: "扩展(约 90 个端口)", portsCustom: "自定义端口…",

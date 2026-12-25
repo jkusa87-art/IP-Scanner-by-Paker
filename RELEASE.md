@@ -1,5 +1,5 @@
-## 0.3.11
+## 0.3.12
 
-Pasek na dole ma pełny napis „Zobacz na PakerSoft.com” w języku programu, a w wąskim oknie „PakerSoft.com”. Widać go także na telefonie trzymanym bokiem.
+Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach. Pokazują szukanie urządzeń, wykrywanie obcych w sieci, otwieranie panelu urządzenia, budzenie komputera i zapis listy.
 
-The bar at the bottom now says “See on PakerSoft.com” in the program’s language, or “PakerSoft.com” in a narrow window. It also stays visible on a phone held sideways.
+New “How it works” button: short guides to watch or read, made with the app's real screens, in 14 languages.

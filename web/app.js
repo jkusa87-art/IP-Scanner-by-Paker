@@ -4,6 +4,7 @@ import { LANG_NAMES, moreTexts } from "./texts-more.js";
 // ───────────── teksty ─────────────
 const TEXT = {
   pl: {
+    howTo: "Jak to działa", howOffline: "Do obejrzenia instrukcji potrzebny jest internet.",
     appShort: "Skaner IP", language: "Język",
     scan: "Skanuj", stop: "Zatrzymaj", stopping: "Zatrzymuję…",
     portsQuick: "Popularne porty", portsNone: "Bez portów (szybko)", portsTop: "Rozszerzone (ok. 90 portów)", portsCustom: "Własne porty…",
@@ -36,6 +37,7 @@ const TEXT = {
     themeDark: "Ciemny motyw", themeLight: "Jasny motyw", err: m => m,
   },
   en: {
+    howTo: "How it works", howOffline: "You need an internet connection to view the guide.",
     appShort: "IP Scanner", language: "Language",
     scan: "Scan", stop: "Stop", stopping: "Stopping…",
     portsQuick: "Common ports", portsNone: "No ports (fast)", portsTop: "Extended (about 90 ports)", portsCustom: "Custom ports…",
@@ -482,6 +484,21 @@ function renderActions() {
     b.addEventListener("click", () => a.run());
     nav.appendChild(b);
   }
+  const how = document.createElement("button");
+  how.type = "button"; how.id = "howTo"; how.textContent = T.howTo;
+  how.addEventListener("click", openGuide);
+  nav.appendChild(how);
+}
+
+// ───────────── instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) ─────────────
+function openGuide() {
+  if (!navigator.onLine) { toast(T.howOffline); return; }
+  const g = newInScan ? 1 : selected ? 2 : 0, d = document.createElement("dialog");
+  d.id = "dlgGuide";
+  d.innerHTML = `<div class="ghead"><b>${esc(T.howTo)}</b><button type="button" class="gx" title="${esc(T.close)}" aria-label="${esc(T.close)}">×</button></div><iframe title="${esc(T.howTo)}" src="https://pakersoft.com/pomoc/?app=ip-scanner&amp;embed=1&amp;g=${g}&amp;lang=${lang}&amp;theme=${document.documentElement.dataset.theme || "light"}"></iframe>`;
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest(".gx")) d.close(); });
+  d.addEventListener("close", () => { d.remove(); $("howTo")?.focus(); });
+  document.body.appendChild(d); d.showModal();
 }
 
 function showContext(x, y) {

@@ -112,7 +112,7 @@ internal sealed class LocalServer : IDisposable
     {
         string head = $"HTTP/1.1 {code} {(code == 200 ? "OK" : "Not Found")}\r\nContent-Type: {mime}\r\nContent-Length: {body.Length}\r\n" +
             "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n" +
-            "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pakersoft.com https://jkusa87-art.github.io; connect-src 'self' https://pakersoft.com https://jkusa87-art.github.io; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n" +
+            "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pakersoft.com https://jkusa87-art.github.io; connect-src 'self' https://pakersoft.com https://jkusa87-art.github.io; object-src 'none'; frame-src https://pakersoft.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n" +
             "Connection: close\r\n\r\n";
         await s.WriteAsync(Encoding.ASCII.GetBytes(head), ct);
         if (!headOnly) await s.WriteAsync(body, ct);

@@ -43,7 +43,7 @@ export function startDemo(emit) {
       case "scan": {
         clearInterval(timer);
         emit({ event: "scanStart", total: 254, scope, baseline: false,
-          prev: [{ ip: "192.168.1.1", mac: "3C:52:A1:10:2B:7E", name: "router.lan" }, { ip: "192.168.1.99", mac: "AA:BB:CC:DD:EE:01", name: "stary-telefon" }] });
+          prev: [...SAMPLE.filter(h => !h.isNew).map(({ ip, mac, name }) => ({ ip, mac, name })), { ip: "192.168.1.99", mac: "AA:BB:CC:DD:EE:01", name: "stary-telefon" }] });
         let i = 0, done = 0;
         timer = setInterval(() => {
           done = Math.min(254, done + 20);
