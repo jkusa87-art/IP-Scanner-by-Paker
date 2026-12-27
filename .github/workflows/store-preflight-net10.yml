@@ -1,0 +1,78 @@
+{
+  "name": "IP Scanner — .NET 10 Store preflight (no publication)",
+  "on": {
+    "push": {
+      "branches": [
+        "store-preflight-net10-20261227"
+      ],
+      "paths": [
+        ".github/workflows/store-preflight-net10.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "store-preflight-IP-Scanner-by-Paker",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "if": "github.repository == 'jkusa87-art/IP-Scanner-by-Paker' && github.ref == 'refs/heads/store-preflight-net10-20261227'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/setup-dotnet@v4",
+          "with": {
+            "dotnet-version": "10.0.x"
+          }
+        },
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": 22
+          }
+        },
+        {
+          "name": "Review-only runtime upgrade and restore audit",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\nforeach($p in @('IPScanner/IPScanner.csproj','tests/Tests.csproj')){\n $s=Get-Content $p -Raw\n if(!$s.Contains('<TargetFramework>net8.0</TargetFramework>')){throw 'Unexpected baseline framework'}\n $s.Replace('<TargetFramework>net8.0</TargetFramework>','<TargetFramework>net10.0</TargetFramework>')|Set-Content -Encoding utf8 $p\n}\ndotnet restore IPScanner/IPScanner.csproj -r win-x64 -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low '-p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905'\nif($LASTEXITCODE){throw 'Restore/audit failed'}\ndotnet list IPScanner/IPScanner.csproj package --vulnerable --include-transitive --format json > review-vulnerabilities.json\nif($LASTEXITCODE){throw 'Vulnerability listing failed'}\n$a=Get-Content review-vulnerabilities.json -Raw|ConvertFrom-Json\nif(!$a.projects){throw 'Missing audit projects'}\nforeach($project in $a.projects){foreach($f in $project.frameworks){foreach($pkg in @($f.topLevelPackages)+@($f.transitivePackages)){if($pkg.vulnerabilities){throw ('Vulnerable dependency: '+$pkg.id)}}}}\ndotnet list IPScanner/IPScanner.csproj package --include-transitive --format json > review-dependencies.json\nif($LASTEXITCODE){throw 'Dependency listing failed'}"
+        },
+        {
+          "name": "Existing loopback-only functional regressions and JS syntax",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\ndotnet run --project tests/Tests.csproj -c Release\nif($LASTEXITCODE){throw 'Loopback regression failed'}\nforeach($f in Get-ChildItem web -Filter *.js){Get-Content $f.FullName -Raw | node --input-type=module --check; if($LASTEXITCODE){throw 'JS syntax failed'}}\nnode --check scripts/fetch-oui.mjs\nif($LASTEXITCODE){throw 'OUI script syntax failed'}"
+        },
+        {
+          "name": "Build review layout (no OUI redistribution, no installer or Store submission)",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\ndotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o review-publish --no-restore -p:PublishReadyToRun=true\nif($LASTEXITCODE){throw 'Review build failed'}\nif(!(Test-Path review-publish/PakerIPScanner.exe)){throw 'Missing exe'}\nGet-FileHash review-publish/PakerIPScanner.exe -Algorithm SHA256|ConvertTo-Json|Set-Content review-exe-hash.json\nGet-ChildItem review-publish -File -Recurse|ForEach-Object{$_.FullName.Substring((Resolve-Path review-publish).Path.Length+1)}|Set-Content review-file-list.txt"
+        },
+        {
+          "name": "Start disposable Windows review layout (do not initiate scanning)",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\n$p=Start-Process (Join-Path $PWD 'review-publish/PakerIPScanner.exe') -PassThru\ntry{$ok=$false;for($i=0;$i -lt 60;$i++){Start-Sleep -Milliseconds 500;$p.Refresh();if($p.HasExited){throw 'App exited'};if($p.MainWindowHandle -ne [IntPtr]::Zero){$ok=$true;break}};if(-not $ok){throw 'No application window'};Write-Host 'PASS: review layout starts, not MSIX installation, no scan initiated'}finally{if(-not $p.HasExited){$p.CloseMainWindow()|Out-Null;if(-not $p.WaitForExit(20000)){$p.Kill();throw 'App did not close'}}}"
+        },
+        {
+          "name": "Retain audit and review project evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "ipscanner-store-preflight-evidence",
+            "path": "review-*.json\nreview-file-list.txt\nIPScanner/IPScanner.csproj\ntests/Tests.csproj",
+            "if-no-files-found": "warn",
+            "retention-days": 7
+          }
+        }
+      ]
+    }
+  }
+}
