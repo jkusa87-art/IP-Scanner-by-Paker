@@ -142,7 +142,12 @@ internal static class Updater
         bool launched = false;
         try
         {
-            dir = Directory.CreateTempSubdirectory("PakerIPScanner-update-").FullName;
+            dir =
+#if WIN7
+                Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "PakerIPScanner-update-" + Guid.NewGuid().ToString("N"))).FullName;
+#else
+                Directory.CreateTempSubdirectory("PakerIPScanner-update-").FullName;
+#endif
             string file = Path.Combine(dir, UpdateChecks.Setup);
             using var c = Client(TimeSpan.FromMinutes(30));
             using var initial = await c.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, cts.Token);

@@ -1,3 +1,6 @@
+#if WIN7
+using Photino.NET;
+#endif
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
