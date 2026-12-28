@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "IP Scanner by Paker"
 !define EXE "PakerIPScanner.exe"
 !ifndef VERSION
-  !define VERSION "0.3.12"
+  !define VERSION "0.3.13"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"

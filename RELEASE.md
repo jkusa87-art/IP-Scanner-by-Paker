@@ -1,5 +1,5 @@
-## 0.3.12
+## 0.3.13
 
-Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach. Pokazują szukanie urządzeń, wykrywanie obcych w sieci, otwieranie panelu urządzenia, budzenie komputera i zapis listy.
+Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
 
-New “How it works” button: short guides to watch or read, made with the app's real screens, in 14 languages.
+When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.

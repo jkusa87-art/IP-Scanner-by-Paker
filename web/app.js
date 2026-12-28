@@ -621,13 +621,15 @@ function exportCsv() {
 // ───────────── aktualizacje ─────────────
 host.on("update", m => {
   updateInfo = m;
+  const run = () => host.send(m.canInstall ? { cmd: "installUpdate" } : { cmd: "link", url: m.url });
+  if (window.PakerWersja) { window.PakerWersja.ask(m.version, m.current, run, m.manual); return; } // „Aktualizuj / Pomiń”, wspólne dla programów Paker
   const b = $("banner");
   b.className = "info";
   b.innerHTML = `<span>${esc(T.updateAvail(m.version))}</span>`;
   const btn = document.createElement("button");
   btn.className = "primary";
   btn.textContent = m.canInstall ? T.install : T.releasePage;
-  btn.addEventListener("click", () => host.send(m.canInstall ? { cmd: "installUpdate" } : { cmd: "link", url: m.url }));
+  btn.addEventListener("click", run);
   b.appendChild(btn);
   const x = document.createElement("button");
   x.className = "icon"; x.innerHTML = '<svg><use href="#i-close"/></svg>';
