@@ -681,3 +681,5 @@ renderScanButton();
 host.start();
 host.send({ cmd: "lang", lang, title: document.title });
 host.send({ cmd: "ready" });
+/* Okno programu: menu pod prawym przyciskiem (Wklej) tylko w polach tekstowych. */
+if (window.external && window.external.sendMessage) window.addEventListener('contextmenu', (e) => { const t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable="true"]'))) e.preventDefault(); });

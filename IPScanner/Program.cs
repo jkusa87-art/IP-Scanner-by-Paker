@@ -42,7 +42,7 @@ internal sealed class ScannerWindow
             .SetMinSize(760, 480)
             .Center()
             .SetMaximized(size.max)
-            .SetContextMenuEnabled(false)
+            .SetContextMenuEnabled(true)
             .SetDevToolsEnabled(dev)
             .SetTemporaryFilesPath(AppSettings.WebDataDir)
             .SetIconFile(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "ipscanner.ico" : "ipscanner.png"))
