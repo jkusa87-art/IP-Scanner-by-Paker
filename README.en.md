@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`IPScanner-Windows.exe`](https://github.com/jkusa87-art/IP-Scanner-by-Paker/releases/latest/download/IPScanner-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers (test version)** | [`IPScanner-Windows7.exe`](https://github.com/jkusa87-art/IP-Scanner-by-Paker/releases/latest/download/IPScanner-Windows7.exe) |
 
 Windows may show a SmartScreen warning because the files have no paid digital signature. Checksums are in `SHA256SUMS.txt` next to the release.
 

@@ -97,7 +97,7 @@ internal sealed class LocalServer : IDisposable
         if (rel.Length == 0) rel = "index.html";
         // Ścieżki UI są zwykłymi nazwami ASCII, bez kodów dysków, ADS, symlinków i segmentów nadrzędnych.
         var parts = rel.Split('/');
-        if (parts.Any(p => p.Length == 0 || p is "." or ".." || p.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.'))) return null;
+        if (parts.Any(p => p.Length == 0 || p is "." or ".." || p.Any(c => c is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9') && c is not '-' and not '_' and not '.'))) return null;
         string full = _root;
         foreach (var part in parts)
         {

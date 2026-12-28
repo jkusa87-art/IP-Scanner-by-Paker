@@ -35,6 +35,9 @@ internal static class WebViewRuntime
     /// <summary>True, gdy składnik jest (albo właśnie został zainstalowany) i można otworzyć okno.</summary>
     public static bool Ensure()
     {
+#if WIN7
+        return true; // okno rysuje Electron 22 z folderu „okno”
+#else
         if (IsInstalled()) return true;
         UseWindowsLanguage();
         const string title = "IP Scanner by Paker";
@@ -45,6 +48,7 @@ internal static class WebViewRuntime
         if (MessageBox(IntPtr.Zero, Lang.T(FailedText, "The WebView2 component could not be installed. Check your internet connection and start the program again.\n\nClick OK to open the Microsoft page where you can download it."), title, MB_OKCANCEL | MB_ICONERROR | MB_SETFOREGROUND) == IDOK)
             try { Platform.OpenUrl(PageUrl); } catch { }
         return false;
+#endif
     }
 
     private static bool IsInstalled()

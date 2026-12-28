@@ -29,7 +29,11 @@ internal static class Updater
 
     private static HttpClient Client(TimeSpan timeout)
     {
-        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = timeout, MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+        var c = new HttpClient(new HttpClientHandler {
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            SslProtocols = System.Security.Authentication.SslProtocols.Tls12,
+#endif
+            AllowAutoRedirect = false }) { Timeout = timeout, MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerIPScanner", ScannerWindow.Version));
         return c;
     }
@@ -71,7 +75,7 @@ internal static class Updater
 
     private static Asset? SetupAsset(Release r) => r.Assets
         .Where(a => UpdateChecks.SafeAsset(Repo, r.Tag, a.Name, a.Url, a.Size, a.Sha256))
-        .OrderBy(a => a.Name == "IPScanner-Windows.exe" ? 0 : 1).FirstOrDefault();
+        .OrderBy(a => a.Name == UpdateChecks.Setup ? 0 : 1).FirstOrDefault();
 
     /// <summary>Sprawdza nową wersję. Automatycznie – najwyżej co 20 godzin i bez komunikatów, gdy brak nowości.</summary>
     public static async Task CheckAsync(Action<JsonObject> send, bool manual)
@@ -139,7 +143,7 @@ internal static class Updater
         try
         {
             dir = Directory.CreateTempSubdirectory("PakerIPScanner-update-").FullName;
-            string file = Path.Combine(dir, "IPScanner-Windows.exe");
+            string file = Path.Combine(dir, UpdateChecks.Setup);
             using var c = Client(TimeSpan.FromMinutes(30));
             using var initial = await c.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, cts.Token);
             HttpResponseMessage resp = initial;
@@ -170,7 +174,7 @@ internal static class Updater
             finally { redirected?.Dispose(); }
             // FileShare.Read blocks replacement/truncation while verifying and starting the installer.
             await using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (!Convert.ToHexString(await SHA256.HashDataAsync(fs, cts.Token)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
+            if (!Convert.ToHexString(await SHA256.Create().ComputeHashAsync(fs, cts.Token)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony.", "Checksum mismatch – the file is damaged."));
             cts.Token.ThrowIfCancellationRequested();
             using var process = Process.Start(new ProcessStartInfo(file, "/S /RUN") { UseShellExecute = true }) ?? throw new IOException("Installer failed to start.");
