@@ -11,6 +11,8 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Windows 10 bez składnika WebView2: najpierw go doinstaluj (inaczej okno znika zaraz po otwarciu)
+        if (OperatingSystem.IsWindows() && !WebViewRuntime.Ensure()) return;
         PakerFolder.Init("Skaner IP", "IP Scanner", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         new ScannerWindow().Run();
     }

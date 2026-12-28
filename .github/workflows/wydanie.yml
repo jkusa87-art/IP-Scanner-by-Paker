@@ -76,6 +76,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: oui-data, path: IPScanner }
       - run: dotnet publish IPScanner/IPScanner.csproj -c Release -r win-x64 -o publish -p:PublishReadyToRun=true
+      - name: Instalator składnika WebView2 (Microsoft)
+        run: |
+          $f = "installer\MicrosoftEdgeWebview2Setup.exe"
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $f
+          $s = Get-AuthenticodeSignature $f
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "Zły podpis instalatora WebView2: $($s.Status)" }
+
       - name: Instalator (NSIS)
         shell: pwsh
         run: |
@@ -102,8 +109,19 @@ jobs:
             PakerIPScanner-Setup-*.exe
             IPScanner-*-przenosny.zip
           if-no-files-found: error
+  # Windows 10 bez składnika WebView2: stara wersja znika po chwili, nowa musi wstać
+  bez-webview2:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: IPScanner-Windows, path: p }
+      - shell: pwsh
+        run: ./tests/bez-webview2.ps1 -Setup (Resolve-Path p\IPScanner-Windows.exe).Path
   publish:
-    needs: [version, windows]
+    needs: [version, windows, bez-webview2]
     if: needs.version.outputs.release == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

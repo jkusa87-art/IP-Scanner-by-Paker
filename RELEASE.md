@@ -1,5 +1,5 @@
-## 0.3.14
+## 0.3.15
 
-Na komputerze prawy przycisk myszy w polach tekstowych otwiera menu „Wytnij, Kopiuj, Wklej, Zaznacz wszystko”, więc tekst można wkleić myszą.
+Windows 10: program uruchamia się także na komputerach bez składnika Microsoft Edge WebView2. Wcześniej okno pokazywało się na chwilę i znikało; teraz instalator sam dodaje brakujący składnik.
 
-On computers, right-clicking a text field opens a “Cut, Copy, Paste, Select all” menu, so text can be pasted with the mouse.
+Windows 10: the program now starts on computers without the Microsoft Edge WebView2 component. Previously the window appeared briefly and vanished; the installer now adds the missing component.
