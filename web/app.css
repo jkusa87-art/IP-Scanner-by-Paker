@@ -1,16 +1,16 @@
 /* IP Scanner by Paker – wygląd (spójny z rodziną programów Paker) */
 :root {
-  --accent: #1a6ee8;
-  --accent-2: #0f55c0;
-  --accent-ink: #fff;
-  --bg: #e9edf3;
-  --surface: #ffffff;
-  --surface-2: #f4f6fa;
-  --border: #d5dbe5;
-  --text: #1d2330;
-  --muted: #687386;
-  --hover: rgba(26, 110, 232, .08);
-  --active: rgba(26, 110, 232, .16);
+  --accent:#f97316;--acct:#9a3412;
+  --accent-2:#ea580c;
+  --accent-ink:#101828;
+  --bg:#f6f7fa;
+  --surface:#ffffff;
+  --surface-2:#eef1f7;
+  --border:#e1e6ee;
+  --text:#101828;
+  --muted:#4b5870;
+  --hover:rgba(249, 115, 22, .08);
+  --active:rgba(249, 115, 22, .16);
   --good: #1f9d55;
   --mid: #c98a00;
   --slow: #d9622b;
@@ -21,16 +21,16 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #15181e;
-  --surface: #20242c;
-  --surface-2: #272c35;
-  --border: #353b47;
-  --text: #e8ecf3;
-  --muted: #98a2b3;
-  --hover: rgba(90, 160, 255, .12);
-  --active: rgba(90, 160, 255, .24);
-  --accent: #4f94ff;
-  --accent-2: #3b82f0;
+  --bg:#0b101b;
+  --surface:#141b2a;
+  --surface-2:#1f283a;
+  --border:#263147;
+  --text:#f3f6fb;
+  --muted:#b3bfd3;
+  --hover:rgba(249, 115, 22, .12);
+  --active:rgba(249, 115, 22, .24);
+  --accent:#f97316;--acct:#fdba74;
+  --accent-2:#ea580c;
   --good: #3ec878;
   --mid: #e6b422;
   --slow: #f08a55;
@@ -47,7 +47,7 @@ button, input, select { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .grow { flex: 1; }
-a { color: var(--accent); }
+a { color:var(--acct); }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* ── górny pasek ── */
